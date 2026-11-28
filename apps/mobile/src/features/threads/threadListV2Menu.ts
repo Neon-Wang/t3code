@@ -74,7 +74,10 @@ export interface ThreadListV2MenuInput {
   readonly canShareWithGuest: boolean;
   readonly m: MessageResolver;
   readonly nested: boolean;
-  readonly thread: Pick<EnvironmentThreadShell, "branch" | "pinnedAt" | "autoSettleDisabledAt">;
+  readonly thread: Pick<
+    EnvironmentThreadShell,
+    "branch" | "pinnedAt" | "autoSettleDisabledAt" | "latestRun"
+  >;
   readonly color: ThreadColor | null;
   readonly supportsColors: boolean;
   readonly variant: "card" | "slim";
@@ -182,7 +185,9 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
       },
       m,
     ),
-    { id: "mark-unread", title: m(msg("Mark unread")), image: "envelope.badge" },
+    ...(thread.latestRun?.completedAt != null && props.canArchive
+      ? [{ id: "mark-unread", title: m(msg("Mark unread")), image: "envelope.badge" }]
+      : []),
     ...(canTurnIntoProject
       ? [
           {

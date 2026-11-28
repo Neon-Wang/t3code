@@ -6,6 +6,7 @@ import { ModelCapabilities, ProviderDriverKind } from "@t3tools/contracts";
 import {
   DESCRIPTOR_PRESETS_BY_KIND,
   descriptorFromPreset,
+  resolveDescriptorPreset,
   definitionFromDraft,
   descriptorsFromCapabilities,
   draftFromDefinition,
@@ -138,7 +139,9 @@ describe("customModelEditor.logic", () => {
     expect(copied.capabilities?.optionDescriptors).toEqual([capabilities.optionDescriptors![1]]);
     const presets = definitionFromDraft(
       draft({
-        descriptors: (DESCRIPTOR_PRESETS_BY_KIND[claude] ?? []).map(descriptorFromPreset),
+        descriptors: (DESCRIPTOR_PRESETS_BY_KIND[claude] ?? []).map((preset) =>
+          descriptorFromPreset(resolveDescriptorPreset(preset)),
+        ),
       }),
     );
     expect(

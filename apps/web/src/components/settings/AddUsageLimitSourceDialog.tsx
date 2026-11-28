@@ -31,17 +31,19 @@ export function AddUsageLimitSourceDialog({
   environmentId,
   environmentLabel,
   sources,
+  kind: initialKind = "cliproxy",
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
+  readonly kind?: UsageLimitSourceConfig["kind"];
   readonly sources: UnifiedSettings["usageLimitSources"];
 }) {
   const gt = useGT();
   const formId = useId();
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const [kind, setKind] = useState<UsageLimitSourceConfig["kind"]>("cliproxy");
+  const [kind, setKind] = useState<UsageLimitSourceConfig["kind"]>(initialKind);
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
   const [hubUrl, setHubUrl] = useState("");
@@ -51,18 +53,27 @@ export function AddUsageLimitSourceDialog({
   const [tokenDraft, setTokenDraft] = useState<string | SecretReference>("");
   const [tokenValid, setTokenValid] = useState(true);
   const managementKey = typeof keyDraft === "string" ? keyDraft.trim() : keyDraft;
-  const readToken = typeof tokenDraft === "string" ? tokenDraft.trim() : tokenDraft;
+  const readToken = typeof tokenDraft === "string" ? tokenDraft.trim() : keyDraft;
   const trimmedUrl = url.trim();
   const trimmedHubUrl = hubUrl.trim();
+  const http = kind === "http";
+  const endpoint = URL.parse(trimmedUrl);
   const canSave =
     keyValid &&
-    trimmedUrl.length > 0 &&
-    (kind === "cliproxy"
-      ? managementKey !== ""
-      : tokenValid && readToken !== "" && trimmedHubUrl.length > 0 === (managementKey !== ""));
+    (http
+      ? endpoint !== null &&
+        /^https?:$/.test(endpoint.protocol) &&
+        !endpoint.username &&
+        !endpoint.password
+      : kind === "cliproxy"
+        ? trimmedUrl.length > 0 && managementKey !== ""
+        : trimmedUrl.length > 0 &&
+          tokenValid &&
+          readToken !== "" &&
+          trimmedHubUrl.length > 0 === (managementKey !== ""));
 
-  const reset = () => {
-    setKind("cliproxy");
+  const reset = (nextKind: UsageLimitSourceConfig["kind"] = initialKind) => {
+    setKind(nextKind);
     setLabel("");
     setUrl("");
     setHubUrl("");
@@ -94,10 +105,12 @@ export function AddUsageLimitSourceDialog({
 
   const managementKeyField = (
     <div className="grid gap-1.5">
-      <Label htmlFor="usage-source-key">{gt("Management key")}</Label>
+      <Label htmlFor="usage-source-key">
+        {http ? <T>Bearer token (optional)</T> : <T>Management key</T>}
+      </Label>
       <SecretSourceInput
         id="usage-source-key"
-        aria-label={gt("Management key")}
+        aria-label={http ? gt("Bearer token (optional)") : gt("Management key")}
         value={keyDraft}
         environmentId={environmentId}
         sources={secretSources}
@@ -118,16 +131,28 @@ export function AddUsageLimitSourceDialog({
     >
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{gt("Add usage source")}</DialogTitle>
+          <DialogTitle>
+            {http ? (
+              <T>Add an HTTP quota source</T>
+            ) : kind === "relay" ? (
+              gt("Add usage source")
+            ) : (
+              <T>Add a CLIProxyAPI hub</T>
+            )}
+          </DialogTitle>
           <DialogDescription>
-            {kind === "relay" ? (
+            {http ? (
+              <T>
+                Read quotas from an endpoint on <Var>{environmentLabel}</Var>.
+              </T>
+            ) : kind === "relay" ? (
               gt("Show account limits from the relay on {environment}.", {
                 environment: environmentLabel,
               })
             ) : (
               <T>
-                Show the quota of every account the hub pools, next to the providers on{" "}
-                <Var>{environmentLabel}</Var>. The key stays on that server.
+                Show the quota of every Codex, Claude, and Grok account the hub pools, next to the
+                providers on <Var>{environmentLabel}</Var>. The key stays on that server.
               </T>
             )}
           </DialogDescription>
@@ -146,33 +171,39 @@ export function AddUsageLimitSourceDialog({
               <Select
                 value={kind}
                 onValueChange={(value) => {
-                  if (value === "cliproxy" || value === "relay") {
-                    reset();
-                    setKind(value);
+                  if (value === "cliproxy" || value === "relay" || value === "http") {
+                    reset(value);
                   }
                 }}
               >
                 <SelectTrigger id="usage-source-kind">
                   <SelectValue>
-                    {kind === "relay" ? gt("Usage relay") : gt("CLI Proxy")}
+                    {kind === "relay"
+                      ? gt("Usage relay")
+                      : kind === "http"
+                        ? gt("HTTP quota source")
+                        : gt("CLI Proxy")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
                   <SelectItem value="cliproxy">{gt("CLI Proxy")}</SelectItem>
                   <SelectItem value="relay">{gt("Usage relay")}</SelectItem>
+                  <SelectItem value="http">{gt("HTTP quota source")}</SelectItem>
                 </SelectPopup>
               </Select>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="usage-source-url">
-                {kind === "relay" ? gt("Relay URL") : gt("Hub URL")}
+                {http ? <T>Endpoint URL</T> : kind === "relay" ? gt("Relay URL") : <T>Hub URL</T>}
               </Label>
               <Input
                 id="usage-source-url"
                 placeholder={
                   kind === "relay"
                     ? "https://relay.example.ts.net:8791"
-                    : "https://hub.example.ts.net:8318"
+                    : http
+                      ? "https://quotas.example.ts.net/v1/quotas"
+                      : "https://hub.example.ts.net:8318"
                 }
                 value={url}
                 onChange={(event) => setUrl(event.target.value)}
@@ -181,10 +212,10 @@ export function AddUsageLimitSourceDialog({
             </div>
             {kind === "relay" ? (
               <div className="grid gap-1.5">
-                <Label htmlFor="usage-source-token">{gt("Read token")}</Label>
+                <Label htmlFor="usage-source-token">{gt`Read token`}</Label>
                 <SecretSourceInput
                   id="usage-source-token"
-                  aria-label={gt("Read token")}
+                  aria-label={gt`Read token`}
                   value={tokenDraft}
                   environmentId={environmentId}
                   sources={secretSources}
@@ -197,10 +228,12 @@ export function AddUsageLimitSourceDialog({
               managementKeyField
             )}
             <div className="grid gap-1.5">
-              <Label htmlFor="usage-source-label">{gt("Label (optional)")}</Label>
+              <Label htmlFor="usage-source-label">
+                <T>Label (optional)</T>
+              </Label>
               <Input
                 id="usage-source-label"
-                placeholder={gt("Defaults to the hub's host name")}
+                placeholder={gt`Defaults to the hub's host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
               />
@@ -245,7 +278,7 @@ export function AddUsageLimitSourceDialog({
             {gt("Cancel")}
           </Button>
           <Button type="submit" form={formId} disabled={!canSave}>
-            {gt("Add usage source")}
+            {http ? <T>Add source</T> : kind === "relay" ? gt("Add usage source") : <T>Add hub</T>}
           </Button>
         </DialogFooter>
       </DialogPopup>
