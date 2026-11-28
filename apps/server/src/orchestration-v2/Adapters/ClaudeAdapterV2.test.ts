@@ -11894,7 +11894,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ])
         yield* Queue.offer(harness.sdkMessages, frame);
       assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
-      assert.deepEqual(reportedContextTokens(harness.events), [545196, 545196]);
+      // The snapshot repeats the stream's usage, so it is not reported again.
+      assert.deepEqual(reportedContextTokens(harness.events), [545196]);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
