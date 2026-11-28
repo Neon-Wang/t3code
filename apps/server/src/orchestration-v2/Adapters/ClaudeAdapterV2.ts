@@ -7125,7 +7125,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   context.streamUsage?.requestedAt,
                 );
           if ("inputTokens" in tokenUsage) {
-            if (tokenUsage.inputTokens <= 0) return;
+            if ((tokenUsage.inputTokens ?? 0) <= 0) return;
             context.compactionTokens = undefined;
           }
           const previous = context.latestContextUsage;
