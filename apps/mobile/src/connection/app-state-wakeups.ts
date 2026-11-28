@@ -11,10 +11,11 @@ export function mobileApplicationActiveWakeup(
   backgroundedAtMs: number | null,
   activeAtMs: number,
   backgroundConnectionActive = false,
-): MobileApplicationActiveWakeup {
+): MobileApplicationActiveWakeup | null {
+  // iOS goes inactive without suspending for Control Center, alerts, and the app switcher.
+  if (backgroundedAtMs === null) return null;
   // The foreground service keeps the transport alive; probe before reloading history.
   return !backgroundConnectionActive &&
-    backgroundedAtMs !== null &&
     activeAtMs - backgroundedAtMs >= MOBILE_LONG_BACKGROUND_AFTER_MS
     ? "application-active-long"
     : "application-active-probe";
