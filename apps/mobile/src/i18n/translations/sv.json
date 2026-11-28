@@ -3886,6 +3886,8 @@
   "36a43717ed18c17f": "Återuppta avbrutna trådar efter en uppdatering eller omstart.",
   "d24e3cd7bcf08490": "Håll vaken medan agenter arbetar",
   "ab4c7ddbe60d1ddc": "Hindra datorn från att gå i viloläge medan agenter arbetar. Att stänga locket på en bärbar dator försätter den ändå i viloläge.",
+  "e0315c1971520881": "Telemetri",
+  "0383ff5769d3e2ae": "Skicka pseudonymiserade produktanvändningshändelser och anslutningsspår för T3 Connect. Avstängt som standard.",
   "bb906952ffdf6ae4": "Valda projektutcheckningar använder olika värden",
   "5cb964736f071766": "Valda miljöer använder olika värden",
   "3c65f5fcf5915911": "Blandat",

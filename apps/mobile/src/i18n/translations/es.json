@@ -3880,6 +3880,8 @@
   "36a43717ed18c17f": "Reanuda los hilos interrumpidos tras una actualización o un reinicio.",
   "d24e3cd7bcf08490": "Mantener activo mientras trabajan los agentes",
   "ab4c7ddbe60d1ddc": "Evita que el equipo entre en reposo mientras los agentes trabajan. Cerrar la tapa de un portátil lo pone en reposo igualmente.",
+  "e0315c1971520881": "Telemetría",
+  "0383ff5769d3e2ae": "Enviar eventos seudónimos de uso del producto y trazas de conexión de T3 Connect. Desactivado de forma predeterminada.",
   "bb906952ffdf6ae4": "Los checkouts de proyecto seleccionados usan valores distintos",
   "5cb964736f071766": "Los entornos seleccionados usan valores distintos",
   "3c65f5fcf5915911": "Mixto",

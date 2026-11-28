@@ -278,7 +278,13 @@ describe("serverSettings helpers", () => {
       otlpTracesUrl: "http://localhost:4318/v1/traces",
       otlpMetricsUrl: "http://localhost:4318/v1/metrics",
       otlpLogsUrl: "http://localhost:4318/v1/logs",
+      telemetryEnabled: false,
     });
+    // The desktop reads the telemetry opt-in before the server starts.
+    expect(
+      parsePersistedServerObservabilitySettings(JSON.stringify({ telemetryEnabled: true }))
+        .telemetryEnabled,
+    ).toBe(true);
     // The server still loads a file holding the retired token streaming mode.
     expect(
       parsePersistedServerObservabilitySettings(
@@ -295,6 +301,7 @@ describe("serverSettings helpers", () => {
       otlpTracesUrl: undefined,
       otlpMetricsUrl: undefined,
       otlpLogsUrl: undefined,
+      telemetryEnabled: false,
     });
   });
 

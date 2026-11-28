@@ -3880,6 +3880,8 @@
   "36a43717ed18c17f": "Reprend les fils interrompus après une mise à jour ou un redémarrage.",
   "d24e3cd7bcf08490": "Empêcher la mise en veille pendant que les agents travaillent",
   "ab4c7ddbe60d1ddc": "Empêche l’ordinateur de se mettre en veille pendant que les agents travaillent. Fermer le capot d’un portable le met quand même en veille.",
+  "e0315c1971520881": "Télémétrie",
+  "0383ff5769d3e2ae": "Envoyer des événements pseudonymes d’utilisation du produit et des traces de connexion T3 Connect. Désactivé par défaut.",
   "bb906952ffdf6ae4": "Les checkouts de projet sélectionnés utilisent des valeurs différentes",
   "5cb964736f071766": "Les environnements sélectionnés utilisent des valeurs différentes",
   "3c65f5fcf5915911": "Mixte",

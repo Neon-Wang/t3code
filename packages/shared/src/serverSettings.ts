@@ -39,7 +39,10 @@ import {
 
 // Only observability: a value the server migrates on load elsewhere in the file must not drop it.
 const ServerObservabilitySettingsJson = fromLenientJson(
-  Schema.Struct({ observability: ServerSettings.fields.observability }),
+  Schema.Struct({
+    observability: ServerSettings.fields.observability,
+    telemetryEnabled: ServerSettings.fields.telemetryEnabled,
+  }),
 );
 const decodeServerObservabilitySettingsJson = Schema.decodeUnknownOption(
   ServerObservabilitySettingsJson,
@@ -178,6 +181,7 @@ export interface PersistedServerObservabilitySettings {
   readonly otlpTracesUrl: string | undefined;
   readonly otlpMetricsUrl: string | undefined;
   readonly otlpLogsUrl: string | undefined;
+  readonly telemetryEnabled: boolean;
 }
 
 function normalizePersistedServerSettingString(
@@ -193,11 +197,13 @@ function extractPersistedServerObservabilitySettings(input: {
     readonly otlpMetricsUrl?: string;
     readonly otlpLogsUrl?: string;
   };
+  readonly telemetryEnabled?: boolean;
 }): PersistedServerObservabilitySettings {
   return {
     otlpTracesUrl: normalizePersistedServerSettingString(input.observability?.otlpTracesUrl),
     otlpMetricsUrl: normalizePersistedServerSettingString(input.observability?.otlpMetricsUrl),
     otlpLogsUrl: normalizePersistedServerSettingString(input.observability?.otlpLogsUrl),
+    telemetryEnabled: input.telemetryEnabled === true,
   };
 }
 
@@ -208,7 +214,12 @@ export function parsePersistedServerObservabilitySettings(
   if (Option.isSome(decoded)) {
     return extractPersistedServerObservabilitySettings(decoded.value);
   }
-  return { otlpTracesUrl: undefined, otlpMetricsUrl: undefined, otlpLogsUrl: undefined };
+  return {
+    otlpTracesUrl: undefined,
+    otlpMetricsUrl: undefined,
+    otlpLogsUrl: undefined,
+    telemetryEnabled: false,
+  };
 }
 
 function shouldReplaceTextGenerationModelSelection(

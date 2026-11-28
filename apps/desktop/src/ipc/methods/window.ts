@@ -20,6 +20,7 @@ import { PROJECT_FAVICON_EXTENSIONS } from "@t3tools/shared/projectFavicon";
 import { resolveEditorCommand } from "@t3tools/shared/editor";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
+import { parsePersistedServerObservabilitySettings } from "@t3tools/shared/serverSettings";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Effect from "effect/Effect";
@@ -104,6 +105,15 @@ export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.instal
   function* () {
     const ipc = yield* DesktopIpc.DesktopIpc;
     const env = yield* HostProcess.Environment;
+    const desktopEnv = yield* Effect.serviceOption(DesktopEnvironment.DesktopEnvironment);
+    const fileSystem = yield* Effect.serviceOption(FileSystem.FileSystem);
+    const settingsTelemetryEnabled =
+      Option.isSome(desktopEnv) && Option.isSome(fileSystem)
+        ? yield* fileSystem.value.readFileString(desktopEnv.value.serverSettingsPath).pipe(
+            Effect.map((raw) => parsePersistedServerObservabilitySettings(raw).telemetryEnabled),
+            Effect.orElseSucceed(() => false),
+          )
+        : false;
     const policyAllows = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
       Effect.map((found) => found?.document.limits?.telemetry !== false),
       Effect.orElseSucceed(() => false),
@@ -116,7 +126,11 @@ export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.instal
         handler: () =>
           shellEnvironment.discoveryFinished.pipe(
             Effect.map((known) =>
-              !policyAllows || !isRelayTracingEnabled(env) ? false : known ? true : null,
+              !policyAllows || !isRelayTracingEnabled(env, settingsTelemetryEnabled)
+                ? false
+                : known
+                  ? true
+                  : null,
             ),
           ),
       }),

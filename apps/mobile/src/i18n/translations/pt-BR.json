@@ -3880,6 +3880,8 @@
   "36a43717ed18c17f": "Retoma as threads interrompidas após uma atualização ou reinicialização.",
   "d24e3cd7bcf08490": "Manter ativo enquanto os agentes trabalham",
   "ab4c7ddbe60d1ddc": "Impede que o computador entre em repouso enquanto os agentes trabalham. Fechar a tampa do notebook ainda o coloca em repouso.",
+  "e0315c1971520881": "Telemetria",
+  "0383ff5769d3e2ae": "Enviar eventos pseudônimos de uso do produto e rastreamentos de conexão do T3 Connect. Desativado por padrão.",
   "bb906952ffdf6ae4": "Os checkouts de projeto selecionados usam valores diferentes",
   "5cb964736f071766": "Os ambientes selecionados usam valores diferentes",
   "3c65f5fcf5915911": "Misto",
