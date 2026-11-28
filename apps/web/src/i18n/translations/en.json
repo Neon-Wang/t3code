@@ -36801,5 +36801,10 @@
   "badfa4a71736eefd": "Could not close the question.",
   "dba0310bcb0e2131": "Blue",
   "510ab5421abeea62": "Hide current thread",
-  "2c5674665579a329": "Remove"
+  "2c5674665579a329": "Remove",
+  "a248beb127b9a957": "Privacy",
+  "7aa60bf4e2c7beed": "telemetry analytics usage data tracking privacy opt in opt out posthog relay traces",
+  "c3ca651b80207085": "Reset telemetry to default",
+  "e0315c1971520881": "Telemetry",
+  "a2cb85c448caf031": "Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent."
 }

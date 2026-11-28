@@ -36576,5 +36576,10 @@
   "badfa4a71736eefd": "Impossible de fermer la question.",
   "dba0310bcb0e2131": "Bleu",
   "510ab5421abeea62": "Masquer la discussion actuelle",
-  "2c5674665579a329": "Supprimer"
+  "2c5674665579a329": "Supprimer",
+  "a248beb127b9a957": "Confidentialité",
+  "7aa60bf4e2c7beed": "télémétrie analytique données utilisation confidentialité activer désactiver posthog relay traces",
+  "c3ca651b80207085": "Réinitialiser la télémétrie par défaut",
+  "e0315c1971520881": "Télémétrie",
+  "a2cb85c448caf031": "Envoyer des événements pseudonymes d’utilisation du produit et des traces de connexion T3 Connect. Désactivé par défaut ; les prompts, réponses, contenus de fichiers et identifiants ne sont jamais envoyés."
 }

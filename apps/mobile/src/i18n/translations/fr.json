@@ -22086,5 +22086,7 @@
   "45729fafa652e1a2": "{name} a été enregistré dans Downloads/T3 Code.",
   "7db4df9bf287d223": "Se connecter au tailnet",
   "4d5bf65f7b3a7e59": "{count} demandent votre attention",
-  "7fe6ac101c7980f3": "En exécution : {count}"
+  "7fe6ac101c7980f3": "En exécution : {count}",
+  "e0315c1971520881": "Télémétrie",
+  "0383ff5769d3e2ae": "Envoyer des événements pseudonymes d’utilisation du produit et des traces de connexion T3 Connect. Désactivé par défaut."
 }

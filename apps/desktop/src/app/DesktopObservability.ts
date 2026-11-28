@@ -342,6 +342,7 @@ const noPersistedObservabilitySettings: PersistedServerObservabilitySettings = {
   otlpTracesUrl: undefined,
   otlpMetricsUrl: undefined,
   otlpLogsUrl: undefined,
+  telemetryEnabled: false,
 };
 
 const readPersistedObservabilitySettings: Effect.Effect<

@@ -22219,5 +22219,7 @@
   "45729fafa652e1a2": "Se ha guardado {name} en Downloads/T3 Code.",
   "7db4df9bf287d223": "Conectar a la tailnet",
   "4d5bf65f7b3a7e59": "{count} requieren tu atención",
-  "7fe6ac101c7980f3": "En ejecución: {count}"
+  "7fe6ac101c7980f3": "En ejecución: {count}",
+  "e0315c1971520881": "Telemetría",
+  "0383ff5769d3e2ae": "Enviar eventos seudónimos de uso del producto y trazas de conexión de T3 Connect. Desactivado de forma predeterminada."
 }

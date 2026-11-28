@@ -36751,5 +36751,10 @@
   "badfa4a71736eefd": "Die Frage konnte nicht geschlossen werden.",
   "dba0310bcb0e2131": "Blau",
   "510ab5421abeea62": "Aktuellen Thread ausblenden",
-  "2c5674665579a329": "Entfernen"
+  "2c5674665579a329": "Entfernen",
+  "a248beb127b9a957": "Datenschutz",
+  "7aa60bf4e2c7beed": "Telemetrie Analyse Nutzungsdaten Datenschutz Opt-in Opt-out PostHog Relay Traces",
+  "c3ca651b80207085": "Telemetrie auf Standard zurücksetzen",
+  "e0315c1971520881": "Telemetrie",
+  "a2cb85c448caf031": "Pseudonyme Produktnutzungsereignisse und T3 Connect-Verbindungs-Traces senden. Standardmäßig deaktiviert; Prompts, Antworten, Dateiinhalte und Zugangsdaten werden niemals gesendet."
 }

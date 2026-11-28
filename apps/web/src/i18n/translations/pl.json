@@ -43863,5 +43863,10 @@
   "badfa4a71736eefd": "Could not close the question.",
   "dba0310bcb0e2131": "Blue",
   "510ab5421abeea62": "Hide current thread",
-  "2c5674665579a329": "Remove"
+  "2c5674665579a329": "Remove",
+  "a248beb127b9a957": "Prywatność",
+  "7aa60bf4e2c7beed": "telemetria analityka dane użycia prywatność zgoda posthog relay traces",
+  "c3ca651b80207085": "Przywróć domyślne ustawienie telemetrii",
+  "e0315c1971520881": "Telemetria",
+  "a2cb85c448caf031": "Wysyłaj pseudonimowe zdarzenia użycia produktu i ślady połączeń T3 Connect. Domyślnie wyłączone; prompty, odpowiedzi, zawartość plików i poświadczenia nigdy nie są wysyłane."
 }

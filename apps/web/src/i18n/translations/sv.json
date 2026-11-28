@@ -36723,5 +36723,10 @@
   "badfa4a71736eefd": "Det gick inte att stänga frågan.",
   "dba0310bcb0e2131": "Blå",
   "510ab5421abeea62": "Dölj aktuell tråd",
-  "2c5674665579a329": "Ta bort"
+  "2c5674665579a329": "Ta bort",
+  "a248beb127b9a957": "Integritet",
+  "7aa60bf4e2c7beed": "telemetri analys användningsdata integritet aktivera inaktivera posthog relay traces",
+  "c3ca651b80207085": "Återställ telemetri till standard",
+  "e0315c1971520881": "Telemetri",
+  "a2cb85c448caf031": "Skicka pseudonymiserade produktanvändningshändelser och anslutningsspår för T3 Connect. Avstängt som standard; promptar, svar, filinnehåll och inloggningsuppgifter skickas aldrig."
 }

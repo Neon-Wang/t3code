@@ -584,6 +584,23 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       onValueChange={(value) => write({ keepAwakeWhileAgentsWork: value })}
                     />
                   </View>
+                  <View className="border-t border-border-subtle">
+                    <SettingsSwitchRow
+                      icon="tray.and.arrow.up"
+                      label={gt("Telemetry")}
+                      subtitle={managedSubtitle(
+                        "telemetryEnabled",
+                        projectSelected
+                          ? gt("Environment-wide setting. Select All projects to change it.")
+                          : gt(
+                              "Send pseudonymous product usage events and T3 Connect connection traces. Off by default.",
+                            ),
+                      )}
+                      value={uniform("telemetryEnabled")}
+                      disabled={disabledFor("telemetryEnabled")}
+                      onValueChange={(value) => write({ telemetryEnabled: value })}
+                    />
+                  </View>
                 </SettingsSection>
               </>
             ) : null}

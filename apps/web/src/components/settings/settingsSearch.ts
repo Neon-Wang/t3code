@@ -1028,6 +1028,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
   },
   {
+    id: "telemetry",
+    title: msg("Telemetry"),
+    to: "/settings/general",
+    primaryEnvironmentOnly: true,
+    searchTerms: [
+      msg("telemetry analytics usage data tracking privacy opt in opt out posthog relay traces"),
+    ],
+  },
+  {
     id: "privacy-policy",
     title: msg("Privacy policy"),
     to: "/settings/about",

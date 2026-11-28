@@ -2005,6 +2005,7 @@ export const layerWsRpc = (
             relayTracingAllowed: RelayTracing.allowedFor(
               hostEnvironment,
               serverSettings.managedPolicy,
+              settings.telemetryEnabled,
             ),
           },
           settings,
