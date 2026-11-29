@@ -1,22 +1,17 @@
-import {
-  AuthDiagnosticsReadScope,
-  UsageDay,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthDiagnosticsReadScope, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { formatTokens, formatUsd, makeWindow } from "@t3tools/shared/usageFormat";
 import { groupThreadCosts } from "@t3tools/shared/usageMerge";
 import { Link } from "@tanstack/react-router";
 import { useGT, useLocale } from "gt-react";
-import { ChevronDownIcon, CoinsIcon } from "lucide-react";
-import { useState } from "react";
+import { ChevronRightIcon, CoinsIcon } from "lucide-react";
 
 import { cn } from "../../lib/utils";
+import { useThreadShell } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { UsageCostGroups } from "../usage/UsageCostGroups";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -25,6 +20,15 @@ import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
+
+const DAY_MS = 86_400_000;
+
+/** Days from the day before `createdAt` through today, so a time zone offset cannot drop its first day. */
+export function threadUsageWindowDays(createdAt: string, nowMs = Date.now()): number {
+  const createdMs = Date.parse(createdAt);
+  if (Number.isNaN(createdMs)) return 1;
+  return Math.max(1, Math.ceil((nowMs - createdMs) / DAY_MS) + 2);
+}
 
 export function ThreadDetailsCost({
   threadId,
@@ -35,16 +39,17 @@ export function ThreadDetailsCost({
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const [expanded, setExpanded] = useState(false);
   const modelFilter = useAtomValue(serverEnvironment.usageModelFilterAtom(environmentId));
   const allowed = useEnvironmentScope(environmentId, AuthDiagnosticsReadScope);
+  const createdAt = useThreadShell({ environmentId, threadId })?.createdAt;
+  // A thread's usage starts when it is created; an unbounded window rescans every transcript.
+  const windowDays = createdAt === undefined ? null : threadUsageWindowDays(createdAt);
   const usage = useEnvironmentQuery(
-    allowed
+    allowed && windowDays !== null
       ? serverEnvironment.usageSummary({
           environmentId,
           input: {
-            ...makeWindow(1),
-            sinceDay: UsageDay.make("1970-01-01"),
+            ...makeWindow(windowDays),
             threadBreakdown: { threadId },
             modelFilter,
           },
@@ -73,28 +78,10 @@ export function ThreadDetailsCost({
   const trailingLabel =
     usage.error ??
     (!usage.data ? gt("Loading…") : !rows ? gt("Server version too old") : costLabel);
-  const tooltipDetails =
-    usage.data && rows ? (
-      <>
-        <span className="text-foreground">
-          {gt("{label}: {value}", {
-            label: gt("Thread spending"),
-            value: `${costLabel} · ${tokensLabel}`,
-          })}
-        </span>
-        {children.length > 0 ? (
-          <span className="text-muted-foreground">
-            {gt("Subagents and child tasks: {cost} · {tokens}", {
-              cost: children.some((child) => child.hasPrice)
-                ? formatUsd(childCost, locale)
-                : gt("Unpriced"),
-              tokens: gt("{count} tokens", { count: formatTokens(childTokens) }),
-            })}
-          </span>
-        ) : null}
-        {!hasBreakdown ? <span className="text-muted-foreground">{gt("Open usage")}</span> : null}
-      </>
-    ) : null;
+  const ready = Boolean(usage.data && rows);
+  const childCostLabel = children.some((child) => child.hasPrice)
+    ? formatUsd(childCost, locale)
+    : gt("Unpriced");
 
   const controlContent = (
     <>
@@ -105,15 +92,8 @@ export function ThreadDetailsCost({
       <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
         {trailingLabel}
       </span>
-      {hasBreakdown ? (
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-            "transition-transform",
-            !expanded && "-rotate-90",
-          )}
-        />
+      {ready ? (
+        <ChevronRightIcon aria-hidden className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
       ) : null}
     </>
   );
@@ -124,37 +104,44 @@ export function ThreadDetailsCost({
       headingId="thread-details-spending"
       showHeading={false}
     >
-      <div>
-        {tooltipDetails ? (
-          <Tooltip>
-            <TooltipTrigger
-              delay={200}
-              render={
-                hasBreakdown ? (
-                  <ThreadDetailsControl
-                    aria-expanded={expanded}
-                    onClick={() => setExpanded((value) => !value)}
-                  />
-                ) : (
-                  <ThreadDetailsControl render={<Link to="/usage" />} />
-                )
-              }
-            >
-              {controlContent}
-            </TooltipTrigger>
-            <TooltipPopup side="left" sideOffset={16}>
-              <div className="flex flex-col gap-0.5">{tooltipDetails}</div>
-            </TooltipPopup>
-          </Tooltip>
-        ) : (
-          <ThreadDetailsControl disabled>{controlContent}</ThreadDetailsControl>
-        )}
-        {expanded && breakdownGroups ? (
-          <div className="mt-0.5 ps-4">
-            <UsageCostGroups groups={breakdownGroups} variant="panel" />
-          </div>
-        ) : null}
-      </div>
+      {ready ? (
+        // The breakdown opens beside the card: growing the card in place would push it past its
+        // height, and the card would then drop to a denser layout that hides this row.
+        <Popover>
+          <PopoverTrigger render={<ThreadDetailsControl />}>{controlContent}</PopoverTrigger>
+          <PopoverPopup side="left" align="start" sideOffset={16} width="md" padding="none">
+            <div className="flex max-h-[min(32rem,var(--available-height))] flex-col">
+              <div className="border-b border-border/60 px-4 pt-3.5 pb-3">
+                <div className="text-xs text-muted-foreground">{gt("Thread spending")}</div>
+                <div className="mt-0.5 flex items-baseline justify-between gap-3">
+                  <span className="text-xl font-semibold tabular-nums">{costLabel}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{tokensLabel}</span>
+                </div>
+                {children.length > 0 ? (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {gt("Subagents and child tasks: {cost} · {tokens}", {
+                      cost: childCostLabel,
+                      tokens: gt("{count} tokens", { count: formatTokens(childTokens) }),
+                    })}
+                  </div>
+                ) : null}
+              </div>
+              {hasBreakdown && breakdownGroups ? (
+                <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+                  <UsageCostGroups groups={breakdownGroups} variant="panel" />
+                </div>
+              ) : null}
+              <div className="border-t border-border/60 px-4 py-2.5">
+                <Link to="/usage" className="text-xs text-muted-foreground hover:text-foreground">
+                  {gt("Open usage")}
+                </Link>
+              </div>
+            </div>
+          </PopoverPopup>
+        </Popover>
+      ) : (
+        <ThreadDetailsControl disabled>{controlContent}</ThreadDetailsControl>
+      )}
     </ThreadDetailsSection>
   );
 }
