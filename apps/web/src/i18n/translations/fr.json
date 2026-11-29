@@ -36538,14 +36538,12 @@
   "5f776da4ff21a794": "Prioritaire",
   "23f5b7dc43f9f5e9": "Impossible d’enregistrer les paramètres des notifications push.",
   "24bb875c0214e300": "Aucune question en attente.",
-  "5db9c03c029363b0": "Sous-agents et sous-tâches: {cost} · {tokens}",
   "2d9f2a15e47b9137": "Jaune",
   "4c0f0e63f2c863b5": "Cette discussion est masquée sur cet appareil.",
   "f2e45522684e9168": "Par instance",
   "bfde45244995bafa": "CLI Proxy",
   "5aae97881f98b7df": "URL du Worker",
   "6c3b3ed70efe0eab": "Tout réafficher",
-  "10725791c55be781": "Agent principal",
   "5d6540625f71db8c": "En attente de {title}",
   "371eb95d6c6671b0": "Relais d’utilisation",
   "5ef20064c53117e0": "Motif du blocage : {reason}",
@@ -36584,5 +36582,6 @@
   "f2259f76dd8d221a": "Utilisation {provider} non attribuée",
   "e5da95eff95b75d3": "Étiquette",
   "02c9859e2c476086": "Instance",
-  "bcd9fe2217427d16": "Sous-agent {id}"
+  "bcd9fe2217427d16": "Sous-agent {id}",
+  "8230248402b1a093": "Propre {self} · Sous-agents {subagents}"
 }

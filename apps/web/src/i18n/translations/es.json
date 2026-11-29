@@ -36767,14 +36767,12 @@
   "5f776da4ff21a794": "Urgente",
   "23f5b7dc43f9f5e9": "No se pudo guardar la configuración de las notificaciones push.",
   "24bb875c0214e300": "No hay preguntas pendientes.",
-  "5db9c03c029363b0": "Subagentes y subtareas: {cost} · {tokens}",
   "2d9f2a15e47b9137": "Amarillo",
   "4c0f0e63f2c863b5": "Este hilo está oculto en este dispositivo.",
   "f2e45522684e9168": "Por instancia",
   "bfde45244995bafa": "CLI Proxy",
   "5aae97881f98b7df": "URL del Worker",
   "6c3b3ed70efe0eab": "Mostrar todo",
-  "10725791c55be781": "Agente principal",
   "5d6540625f71db8c": "Esperando a {title}",
   "371eb95d6c6671b0": "Relé de uso",
   "5ef20064c53117e0": "Motivo del bloqueo: {reason}",
@@ -36813,5 +36811,6 @@
   "f2259f76dd8d221a": "Uso de {provider} sin asignar",
   "e5da95eff95b75d3": "Etiqueta",
   "02c9859e2c476086": "Instancia",
-  "bcd9fe2217427d16": "Subagente {id}"
+  "bcd9fe2217427d16": "Subagente {id}",
+  "8230248402b1a093": "Propio {self} · Subagentes {subagents}"
 }

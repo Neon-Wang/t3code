@@ -70,7 +70,6 @@ export function ThreadDetailsCost({
   const hasBreakdown = (breakdownGroups?.size ?? 0) > 0;
   const children = [...(breakdownGroups?.values() ?? [])].filter((child) => child.kind !== "main");
   const childCost = children.reduce((sum, child) => sum + child.costUsd, 0);
-  const childTokens = children.reduce((sum, child) => sum + child.tokens, 0);
   if (!allowed) return null;
 
   const costLabel = root && !root.hasPrice ? gt("Unpriced") : formatUsd(root?.costUsd ?? 0, locale);
@@ -119,9 +118,9 @@ export function ThreadDetailsCost({
                 </div>
                 {children.length > 0 ? (
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {gt("Subagents and child tasks: {cost} · {tokens}", {
-                      cost: childCostLabel,
-                      tokens: gt("{count} tokens", { count: formatTokens(childTokens) }),
+                    {gt("Self {self} · Subagents {subagents}", {
+                      self: formatUsd(Math.max(0, (root?.costUsd ?? 0) - childCost), locale),
+                      subagents: childCostLabel,
                     })}
                   </div>
                 ) : null}

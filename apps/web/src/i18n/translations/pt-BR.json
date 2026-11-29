@@ -36699,14 +36699,12 @@
   "5f776da4ff21a794": "Urgente",
   "23f5b7dc43f9f5e9": "Não foi possível salvar as configurações de notificações push.",
   "24bb875c0214e300": "Nenhuma pergunta pendente.",
-  "5db9c03c029363b0": "Subagentes e subtarefas: {cost} · {tokens}",
   "2d9f2a15e47b9137": "Amarelo",
   "4c0f0e63f2c863b5": "Esta conversa está oculta neste dispositivo.",
   "f2e45522684e9168": "Por instância",
   "bfde45244995bafa": "CLI Proxy",
   "5aae97881f98b7df": "URL do Worker",
   "6c3b3ed70efe0eab": "Reexibir tudo",
-  "10725791c55be781": "Agente principal",
   "5d6540625f71db8c": "Aguardando {title}",
   "371eb95d6c6671b0": "Relay de uso",
   "5ef20064c53117e0": "Motivo do bloqueio: {reason}",
@@ -36745,5 +36743,6 @@
   "f2259f76dd8d221a": "Uso de {provider} não atribuído",
   "e5da95eff95b75d3": "Tag",
   "02c9859e2c476086": "Instância",
-  "bcd9fe2217427d16": "Subagente {id}"
+  "bcd9fe2217427d16": "Subagente {id}",
+  "8230248402b1a093": "Próprio {self} · Subagentes {subagents}"
 }

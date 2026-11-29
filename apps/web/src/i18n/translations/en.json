@@ -36763,14 +36763,12 @@
   "5f776da4ff21a794": "Urgent",
   "23f5b7dc43f9f5e9": "Could not save push settings.",
   "24bb875c0214e300": "No pending questions.",
-  "5db9c03c029363b0": "Subagents and child tasks: {cost} · {tokens}",
   "2d9f2a15e47b9137": "Yellow",
   "4c0f0e63f2c863b5": "This thread is hidden on this device.",
   "f2e45522684e9168": "By instance",
   "bfde45244995bafa": "CLI Proxy",
   "5aae97881f98b7df": "Worker URL",
   "6c3b3ed70efe0eab": "Unhide all",
-  "10725791c55be781": "Main agent",
   "5d6540625f71db8c": "Waiting on {title}",
   "371eb95d6c6671b0": "Usage relay",
   "5ef20064c53117e0": "Blocked because: {reason}",
@@ -36809,5 +36807,6 @@
   "f2259f76dd8d221a": "Unmatched {provider} usage",
   "e5da95eff95b75d3": "Tag",
   "02c9859e2c476086": "Instance",
-  "bcd9fe2217427d16": "Subagent {id}"
+  "bcd9fe2217427d16": "Subagent {id}",
+  "8230248402b1a093": "Self {self} · Subagents {subagents}"
 }

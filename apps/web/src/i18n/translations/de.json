@@ -36713,14 +36713,12 @@
   "5f776da4ff21a794": "Dringend",
   "23f5b7dc43f9f5e9": "Die Push-Einstellungen konnten nicht gespeichert werden.",
   "24bb875c0214e300": "Keine offenen Fragen.",
-  "5db9c03c029363b0": "Unteragenten und Unteraufgaben: {cost} · {tokens}",
   "2d9f2a15e47b9137": "Gelb",
   "4c0f0e63f2c863b5": "Dieser Thread ist auf diesem Gerät ausgeblendet.",
   "f2e45522684e9168": "Nach Instanz",
   "bfde45244995bafa": "CLI Proxy",
   "5aae97881f98b7df": "Worker-URL",
   "6c3b3ed70efe0eab": "Alle einblenden",
-  "10725791c55be781": "Hauptagent",
   "5d6540625f71db8c": "Wartet auf {title}",
   "371eb95d6c6671b0": "Nutzungsrelay",
   "5ef20064c53117e0": "Blockiert: {reason}",
@@ -36759,5 +36757,6 @@
   "f2259f76dd8d221a": "Nicht zugeordnete {provider}-Nutzung",
   "e5da95eff95b75d3": "Tag",
   "02c9859e2c476086": "Instanz",
-  "bcd9fe2217427d16": "Subagent {id}"
+  "bcd9fe2217427d16": "Subagent {id}",
+  "8230248402b1a093": "Selbst {self} · Subagenten {subagents}"
 }

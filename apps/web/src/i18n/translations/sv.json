@@ -36685,14 +36685,12 @@
   "5f776da4ff21a794": "Brådskande",
   "23f5b7dc43f9f5e9": "Det gick inte att spara inställningarna för pushnotiser.",
   "24bb875c0214e300": "Inga frågor väntar på svar.",
-  "5db9c03c029363b0": "Underagenter och deluppgifter: {cost} · {tokens}",
   "2d9f2a15e47b9137": "Gul",
   "4c0f0e63f2c863b5": "Den här tråden är dold på den här enheten.",
   "f2e45522684e9168": "Per instans",
   "bfde45244995bafa": "CLI Proxy",
   "5aae97881f98b7df": "Webbadress till workern",
   "6c3b3ed70efe0eab": "Visa alla",
-  "10725791c55be781": "Huvudagent",
   "5d6540625f71db8c": "Väntar på {title}",
   "371eb95d6c6671b0": "Användningsrelä",
   "5ef20064c53117e0": "Orsak till blockeringen: {reason}",
@@ -36731,5 +36729,6 @@
   "f2259f76dd8d221a": "Ej matchad {provider}-användning",
   "e5da95eff95b75d3": "Tagg",
   "02c9859e2c476086": "Instans",
-  "bcd9fe2217427d16": "Underagent {id}"
+  "bcd9fe2217427d16": "Underagent {id}",
+  "8230248402b1a093": "Egen {self} · Underagenter {subagents}"
 }
