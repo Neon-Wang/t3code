@@ -1,4 +1,4 @@
-import { UsageCostGroups } from "./UsageCostGroups";
+import { UsageBreakdownTable, UsageCostGroups } from "./UsageCostGroups";
 import { groupThreadCosts } from "@t3tools/shared/usageMerge";
 import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
@@ -58,7 +58,7 @@ import {
 } from "@t3tools/shared/usageFormat";
 import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
 import { Button, InlineButton } from "../ui/button";
-import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { ProviderMark } from "./UsageProviderMark";
 import {
   Menu,
   MenuCheckboxItem,
@@ -1019,47 +1019,42 @@ function UsageOverview({
         {breakdown === "threads" || breakdown === "projects" ? (
           <>
             {selectedEnvironments.some((e) => e.summary && !e.summary.threadCosts) && (
-              <p>{gt("Server version too old")}</p>
+              <p className="py-2 text-xs text-muted-foreground">{gt("Server version too old")}</p>
             )}
-            <UsageCostGroups groups={groupThreadCosts(merged.threadCosts ?? [], breakdown)} />
+            <UsageCostGroups
+              groups={groupThreadCosts(merged.threadCosts ?? [], breakdown)}
+              metric={metric === "tokens" ? "tokens" : "cost"}
+              nameLabel={breakdown === "projects" ? gt("Project") : gt("Thread")}
+            />
           </>
         ) : breakdown === "instances" || breakdown === "tags" ? (
           <>
             {breakdown === "tags" && (
-              <p className="text-xs text-muted-foreground">
+              <p className="pb-1 text-xs text-muted-foreground">
                 {gt(
                   "An instance can have multiple tags, so group totals may exceed overall usage.",
                 )}
               </p>
             )}
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left">
-                  <th>{breakdown === "instances" ? gt("Instances") : gt("Tags")}</th>
-                  <th className="text-right">{gt("Cost")}</th>
-                  <th className="text-right">{gt("Tokens")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {merged[breakdown]
-                  .filter((row) => row.records > 0)
-                  .map((row) => (
-                    <tr key={row.key} className="border-b border-border">
-                      <td className="py-2">
-                        {row.color && (
-                          <span
-                            className="me-2 inline-block size-2 rounded-full"
-                            style={{ backgroundColor: row.color }}
-                          />
-                        )}
-                        {row.label || (breakdown === "tags" ? gt("Untagged") : gt("Unattributed"))}
-                      </td>
-                      <td className="text-right">{formatUsd(row.costUsd, locale)}</td>
-                      <td className="text-right">{formatCount(row.totalTokens, locale)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <UsageBreakdownTable
+              rows={merged[breakdown]
+                .filter((row) => row.records > 0)
+                .map((row) => ({
+                  key: row.key,
+                  // An unnamed default instance reads as its provider, not its raw id.
+                  label:
+                    !row.named && row.provider
+                      ? PROVIDER_PRESENTATION[row.provider].label
+                      : row.label,
+                  color: row.color,
+                  provider: breakdown === "instances" ? row.provider : null,
+                  costUsd: row.costUsd,
+                  tokens: row.totalTokens,
+                }))}
+              metric={metric === "tokens" ? "tokens" : "cost"}
+              nameLabel={breakdown === "instances" ? gt("Instance") : gt("Tag")}
+              fallbackLabel={breakdown === "tags" ? gt("Untagged") : gt("Unattributed")}
+            />
           </>
         ) : breakdown === "model" ? (
           <table className="w-full text-sm">
@@ -1229,23 +1224,6 @@ function UsageOverview({
         )}
       </section>
     </div>
-  );
-}
-
-function ProviderMark({
-  provider,
-  className,
-}: {
-  readonly provider: UsageProviderKind;
-  readonly className: string;
-}) {
-  const presentation = PROVIDER_PRESENTATION[provider];
-  return (
-    <ProviderInstanceIcon
-      driverKind={presentation.driverKind}
-      displayName={presentation.label}
-      iconClassName={className}
-    />
   );
 }
 
