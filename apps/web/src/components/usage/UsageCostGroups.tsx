@@ -161,14 +161,34 @@ function useCostGroupLabel() {
         });
       case "deleted":
         return gt("Deleted thread");
-      case "main":
-        return gt("Main agent");
       default:
         // Subagent rows carry the provider's agent id, which is long and opaque.
         return !row.threadId && /^[0-9a-f-]{16,}$/i.test(row.label)
           ? gt("Subagent {id}", { id: row.label.slice(0, 8) })
           : row.label;
     }
+  };
+}
+
+/**
+ * A group's own children, without the "main agent" leaf: that leaf is the group itself, so
+ * listing it beside the subagents would show the same spend twice.
+ */
+function subgroups(row: UsageCostGroup) {
+  return rankedCostGroups(row.children).filter((child) => child.kind !== "main");
+}
+
+/** "Self $X · Subagents $Y" for a group that delegated work; null when it delegated nothing. */
+function useSplitLabel() {
+  const gt = useGT();
+  const locale = useLocale();
+  return (row: UsageCostGroup, children: readonly UsageCostGroup[]) => {
+    if (children.length === 0) return null;
+    const delegated = children.reduce((sum, child) => sum + child.costUsd, 0);
+    return gt("Self {self} · Subagents {subagents}", {
+      self: formatUsd(Math.max(0, row.costUsd - delegated), locale),
+      subagents: formatUsd(delegated, locale),
+    });
   };
 }
 
@@ -236,7 +256,7 @@ export function UsageCostGroups({
   readonly metric?: UsageBreakdownMetric;
   readonly nameLabel?: ReactNode;
 }) {
-  const ranked = rankedCostGroups(groups);
+  const ranked = rankedCostGroups(groups).filter((row) => row.kind !== "main");
   if (variant === "panel") return <PanelGroups ranked={ranked} depth={0} />;
   return (
     <table className="w-full text-sm">
@@ -256,14 +276,17 @@ function TreeRows({
   ranked,
   depth,
   metric,
+  parentValue,
 }: {
   readonly ranked: readonly UsageCostGroup[];
   readonly depth: number;
   readonly metric: UsageBreakdownMetric;
+  /** Nested shares read as a part of the parent row, not of their siblings. */
+  readonly parentValue?: number;
 }) {
   const gt = useGT();
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const total = ranked.reduce((sum, row) => sum + valueOf(row, metric), 0);
+  const total = parentValue ?? ranked.reduce((sum, row) => sum + valueOf(row, metric), 0);
   const peak = ranked.reduce((max, row) => Math.max(max, valueOf(row, metric)), 0);
   return (
     <>
@@ -310,10 +333,13 @@ function TreeRow({
   const gt = useGT();
   const locale = useLocale();
   const labelFor = useCostGroupLabel();
+  const splitLabel = useSplitLabel();
   const [expanded, setExpanded] = useState(false);
   const label = labelFor(row);
   const value = valueOf(row, metric);
   const nested = depth > 0;
+  const children = subgroups(row);
+  const split = splitLabel(row, children);
   return (
     <Fragment>
       <tr
@@ -331,7 +357,7 @@ function TreeRow({
             )}
             style={{ paddingInlineStart: `${depth * 1.25}rem` }}
           >
-            {row.children.size > 0 ? (
+            {children.length > 0 ? (
               <ExpandToggle
                 label={label}
                 expanded={expanded}
@@ -343,8 +369,16 @@ function TreeRow({
             )}
             <CostGroupName row={row} label={label} />
           </div>
-          <div style={{ paddingInlineStart: `${depth * 1.25 + 1.375}rem` }}>
-            <ShareBar value={value} peak={peak} color={NEUTRAL_BAR} />
+          <div
+            className="flex items-center gap-3"
+            style={{ paddingInlineStart: `${depth * 1.25 + 1.375}rem` }}
+          >
+            <div className="w-48 shrink-0">
+              <ShareBar value={value} peak={peak} color={NEUTRAL_BAR} />
+            </div>
+            {split ? (
+              <span className="mt-1.5 truncate text-xs text-muted-foreground">{split}</span>
+            ) : null}
           </div>
         </td>
         <td className={cn("py-2.5 pl-6", nested ? "text-foreground/80" : "text-foreground")}>
@@ -356,7 +390,7 @@ function TreeRow({
         <td className="py-2.5 pr-2 pl-6">{formatTokens(row.tokens)}</td>
       </tr>
       {expanded ? (
-        <TreeRows ranked={rankedCostGroups(row.children)} depth={depth + 1} metric={metric} />
+        <TreeRows ranked={children} depth={depth + 1} metric={metric} parentValue={value} />
       ) : null}
     </Fragment>
   );
@@ -400,8 +434,11 @@ function PanelRow({
   const gt = useGT();
   const locale = useLocale();
   const labelFor = useCostGroupLabel();
+  const splitLabel = useSplitLabel();
   const [expanded, setExpanded] = useState(false);
   const label = labelFor(row);
+  const children = subgroups(row);
+  const split = splitLabel(row, children);
   return (
     <li>
       <div
@@ -409,7 +446,7 @@ function PanelRow({
         style={{ paddingInlineStart: `${depth * 0.875 + 0.5}rem` }}
       >
         <div className="flex min-w-0 items-center gap-1.5 text-sm">
-          {row.children.size > 0 ? (
+          {children.length > 0 ? (
             <ExpandToggle
               label={label}
               expanded={expanded}
@@ -426,19 +463,23 @@ function PanelRow({
         </div>
         <div className="flex items-center gap-2 ps-5.5">
           <div className="min-w-0 flex-1">
-            <ShareBar
-              value={row.costUsd}
-              peak={peak}
-              color={NEUTRAL_BAR}
-              className="mt-1 max-w-none opacity-45"
-            />
+            {split ? (
+              <span className="mt-1 block truncate text-2xs text-muted-foreground">{split}</span>
+            ) : (
+              <ShareBar
+                value={row.costUsd}
+                peak={peak}
+                color={NEUTRAL_BAR}
+                className="mt-1 max-w-none opacity-45"
+              />
+            )}
           </div>
           <span className="mt-1 shrink-0 text-2xs tabular-nums text-muted-foreground">
             {gt("{count} tokens", { count: formatTokens(row.tokens) })}
           </span>
         </div>
       </div>
-      {expanded ? <PanelGroups ranked={rankedCostGroups(row.children)} depth={depth + 1} /> : null}
+      {expanded ? <PanelGroups ranked={children} depth={depth + 1} /> : null}
     </li>
   );
 }
