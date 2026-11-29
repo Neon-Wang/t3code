@@ -36661,7 +36661,6 @@
   "051bb5f7c5cf82d5": "Chave secreta do relay",
   "462a3533b121465b": "Gasto da conversa",
   "81fc4e449f6ecb42": "Instâncias",
-  "bc43021be36de9ed": "Não foi possível associar a conversa: {provider}",
   "cc4f72bc59354e2e": "Thread não encontrada",
   "045741aa62df51f8": "Tudo",
   "8e560b82097dc9e6": "Laranja",
@@ -36742,5 +36741,9 @@
   "7aa60bf4e2c7beed": "telemetria análise dados de uso privacidade ativar desativar posthog relay traces",
   "c3ca651b80207085": "Redefinir telemetria para o padrão",
   "e0315c1971520881": "Telemetria",
-  "a2cb85c448caf031": "Enviar eventos pseudônimos de uso do produto e rastreamentos de conexão do T3 Connect. Desativado por padrão; prompts, respostas, conteúdo de arquivos e credenciais nunca são enviados."
+  "a2cb85c448caf031": "Enviar eventos pseudônimos de uso do produto e rastreamentos de conexão do T3 Connect. Desativado por padrão; prompts, respostas, conteúdo de arquivos e credenciais nunca são enviados.",
+  "f2259f76dd8d221a": "Uso de {provider} não atribuído",
+  "e5da95eff95b75d3": "Tag",
+  "02c9859e2c476086": "Instância",
+  "bcd9fe2217427d16": "Subagente {id}"
 }

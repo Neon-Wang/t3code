@@ -36675,7 +36675,6 @@
   "051bb5f7c5cf82d5": "Geheimer Relay-Schlüssel",
   "462a3533b121465b": "Kosten dieses Threads",
   "81fc4e449f6ecb42": "Instanzen",
-  "bc43021be36de9ed": "Thread nicht zuordenbar: {provider}",
   "cc4f72bc59354e2e": "Thread nicht gefunden",
   "045741aa62df51f8": "Alle",
   "8e560b82097dc9e6": "Orangefarben",
@@ -36756,5 +36755,9 @@
   "7aa60bf4e2c7beed": "Telemetrie Analyse Nutzungsdaten Datenschutz Opt-in Opt-out PostHog Relay Traces",
   "c3ca651b80207085": "Telemetrie auf Standard zurücksetzen",
   "e0315c1971520881": "Telemetrie",
-  "a2cb85c448caf031": "Pseudonyme Produktnutzungsereignisse und T3 Connect-Verbindungs-Traces senden. Standardmäßig deaktiviert; Prompts, Antworten, Dateiinhalte und Zugangsdaten werden niemals gesendet."
+  "a2cb85c448caf031": "Pseudonyme Produktnutzungsereignisse und T3 Connect-Verbindungs-Traces senden. Standardmäßig deaktiviert; Prompts, Antworten, Dateiinhalte und Zugangsdaten werden niemals gesendet.",
+  "f2259f76dd8d221a": "Nicht zugeordnete {provider}-Nutzung",
+  "e5da95eff95b75d3": "Tag",
+  "02c9859e2c476086": "Instanz",
+  "bcd9fe2217427d16": "Subagent {id}"
 }

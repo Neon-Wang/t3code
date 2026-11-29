@@ -36725,7 +36725,6 @@
   "051bb5f7c5cf82d5": "Relay secret",
   "462a3533b121465b": "Thread spending",
   "81fc4e449f6ecb42": "Instances",
-  "bc43021be36de9ed": "Cannot match thread: {provider}",
   "cc4f72bc59354e2e": "Thread not found",
   "045741aa62df51f8": "All",
   "8e560b82097dc9e6": "Orange",
@@ -36806,5 +36805,9 @@
   "7aa60bf4e2c7beed": "telemetry analytics usage data tracking privacy opt in opt out posthog relay traces",
   "c3ca651b80207085": "Reset telemetry to default",
   "e0315c1971520881": "Telemetry",
-  "a2cb85c448caf031": "Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent."
+  "a2cb85c448caf031": "Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.",
+  "f2259f76dd8d221a": "Unmatched {provider} usage",
+  "e5da95eff95b75d3": "Tag",
+  "02c9859e2c476086": "Instance",
+  "bcd9fe2217427d16": "Subagent {id}"
 }

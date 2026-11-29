@@ -96,10 +96,14 @@ export interface UsageInstanceFilter {
   readonly tags?: readonly string[] | undefined;
 }
 
-interface UsageGroup {
+export interface UsageGroup {
   readonly key: string;
   readonly label: string;
+  /** False when the label falls back to the raw instance id. */
+  readonly named: boolean;
   readonly color?: string | undefined;
+  /** The one provider every contribution came from; null once providers mix. */
+  provider?: UsageProviderKind | null;
   costUsd: number;
   totalTokens: number;
   records: number;
@@ -463,6 +467,7 @@ export function mergeUsage(
       const instance = instances.get(key) ?? {
         key,
         label: current.length > 1 && id ? `${environment.label}: ${name}` : name,
+        named: Boolean(config?.displayName),
         color: config?.accentColor,
         totalTokens: 0,
         costUsd: 0,
@@ -475,6 +480,7 @@ export function mergeUsage(
         const group = tags.get(tag) ?? {
           key: tag,
           label: tag,
+          named: true,
           totalTokens: 0,
           costUsd: 0,
           records: 0,
@@ -560,6 +566,12 @@ export function mergeUsage(
         group.costUsd += bucket.costUsd;
         group.totalTokens += tokens;
         group.records += bucket.records;
+        group.provider =
+          group.provider === undefined
+            ? bucket.provider
+            : group.provider === bucket.provider
+              ? group.provider
+              : null;
       }
 
       costUsd += bucket.costUsd;

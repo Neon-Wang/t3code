@@ -36647,7 +36647,6 @@
   "051bb5f7c5cf82d5": "Reläets hemliga nyckel",
   "462a3533b121465b": "Trådens kostnad",
   "81fc4e449f6ecb42": "Instanser",
-  "bc43021be36de9ed": "Kan inte koppla till en tråd: {provider}",
   "cc4f72bc59354e2e": "Tråden hittades inte",
   "045741aa62df51f8": "Alla",
   "8e560b82097dc9e6": "Orangefärgad",
@@ -36728,5 +36727,9 @@
   "7aa60bf4e2c7beed": "telemetri analys användningsdata integritet aktivera inaktivera posthog relay traces",
   "c3ca651b80207085": "Återställ telemetri till standard",
   "e0315c1971520881": "Telemetri",
-  "a2cb85c448caf031": "Skicka pseudonymiserade produktanvändningshändelser och anslutningsspår för T3 Connect. Avstängt som standard; promptar, svar, filinnehåll och inloggningsuppgifter skickas aldrig."
+  "a2cb85c448caf031": "Skicka pseudonymiserade produktanvändningshändelser och anslutningsspår för T3 Connect. Avstängt som standard; promptar, svar, filinnehåll och inloggningsuppgifter skickas aldrig.",
+  "f2259f76dd8d221a": "Ej matchad {provider}-användning",
+  "e5da95eff95b75d3": "Tagg",
+  "02c9859e2c476086": "Instans",
+  "bcd9fe2217427d16": "Underagent {id}"
 }

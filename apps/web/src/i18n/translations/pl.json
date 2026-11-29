@@ -43787,7 +43787,6 @@
   "051bb5f7c5cf82d5": "Relay secret",
   "462a3533b121465b": "Thread spending",
   "81fc4e449f6ecb42": "Instances",
-  "bc43021be36de9ed": "Cannot match thread: {provider}",
   "cc4f72bc59354e2e": "Thread not found",
   "045741aa62df51f8": "All",
   "8e560b82097dc9e6": "Orange",
@@ -43868,5 +43867,9 @@
   "7aa60bf4e2c7beed": "telemetria analityka dane użycia prywatność zgoda posthog relay traces",
   "c3ca651b80207085": "Przywróć domyślne ustawienie telemetrii",
   "e0315c1971520881": "Telemetria",
-  "a2cb85c448caf031": "Wysyłaj pseudonimowe zdarzenia użycia produktu i ślady połączeń T3 Connect. Domyślnie wyłączone; prompty, odpowiedzi, zawartość plików i poświadczenia nigdy nie są wysyłane."
+  "a2cb85c448caf031": "Wysyłaj pseudonimowe zdarzenia użycia produktu i ślady połączeń T3 Connect. Domyślnie wyłączone; prompty, odpowiedzi, zawartość plików i poświadczenia nigdy nie są wysyłane.",
+  "f2259f76dd8d221a": "Nieprzypisane użycie {provider}",
+  "e5da95eff95b75d3": "Tag",
+  "02c9859e2c476086": "Instancja",
+  "bcd9fe2217427d16": "Subagent {id}"
 }

@@ -36729,7 +36729,6 @@
   "051bb5f7c5cf82d5": "Clave secreta del relé",
   "462a3533b121465b": "Gasto del hilo",
   "81fc4e449f6ecb42": "Instancias",
-  "bc43021be36de9ed": "No se puede asociar el hilo: {provider}",
   "cc4f72bc59354e2e": "No se encontró el hilo",
   "045741aa62df51f8": "Todo",
   "8e560b82097dc9e6": "Naranja",
@@ -36810,5 +36809,9 @@
   "7aa60bf4e2c7beed": "telemetría analítica datos de uso privacidad activar desactivar posthog relay traces",
   "c3ca651b80207085": "Restablecer telemetría al valor predeterminado",
   "e0315c1971520881": "Telemetría",
-  "a2cb85c448caf031": "Enviar eventos seudónimos de uso del producto y trazas de conexión de T3 Connect. Desactivado de forma predeterminada; nunca se envían prompts, respuestas, contenido de archivos ni credenciales."
+  "a2cb85c448caf031": "Enviar eventos seudónimos de uso del producto y trazas de conexión de T3 Connect. Desactivado de forma predeterminada; nunca se envían prompts, respuestas, contenido de archivos ni credenciales.",
+  "f2259f76dd8d221a": "Uso de {provider} sin asignar",
+  "e5da95eff95b75d3": "Etiqueta",
+  "02c9859e2c476086": "Instancia",
+  "bcd9fe2217427d16": "Subagente {id}"
 }
