@@ -12499,6 +12499,8 @@
     " 中的更改"
   ],
   "5d6540625f71db8c": "正在等待 {title}",
+  "78500d6430a46a5e": "没有运行中的子代理",
+  "85cef20982ec280d": "{count} 个子代理运行中 · {names}",
   "e7f35f60e6229cf5": "桌面应用",
   "77be1b7e2a1d3d31": "{count, plural, other {更新 {count} 台机器？}}",
   "e4892b21e88abb60": "{count, plural, other {{count} 个提供方更新}}",

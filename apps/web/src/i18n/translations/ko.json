@@ -12420,6 +12420,8 @@
     "의 변경 사항"
   ],
   "5d6540625f71db8c": "{title} 대기 중",
+  "78500d6430a46a5e": "실행 중인 하위 에이전트 없음",
+  "85cef20982ec280d": "{count}개 실행 중 · {names}",
   "e7f35f60e6229cf5": "데스크톱 앱",
   "77be1b7e2a1d3d31": "{count, plural, other {머신 {count}대를 업데이트할까요?}}",
   "e4892b21e88abb60": "{count, plural, other {제공자 업데이트 {count}개}}",

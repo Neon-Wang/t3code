@@ -12476,6 +12476,8 @@
     }
   ],
   "5d6540625f71db8c": "Wartet auf {title}",
+  "78500d6430a46a5e": "Keine Subagenten aktiv",
+  "85cef20982ec280d": "{count} aktiv · {names}",
   "e7f35f60e6229cf5": "Desktop-App",
   "77be1b7e2a1d3d31": "{count, plural, one {{count} Rechner aktualisieren?} other {{count} Rechner aktualisieren?}}",
   "e4892b21e88abb60": "{count, plural, one {{count} Anbieter-Update} other {{count} Anbieter-Updates}}",

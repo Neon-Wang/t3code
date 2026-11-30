@@ -61,3 +61,19 @@ export function waitingOn(
   }
   return items;
 }
+
+/**
+ * The subagents a thread is running now, whatever its own status. An idle child finished its turn,
+ * so it counts only while it still holds background work of its own.
+ */
+export function runningSubagents(
+  thread: Pick<EnvironmentThreadShell, "pendingBackgroundTasks">,
+  children: ReadonlyArray<EnvironmentThreadShell>,
+): ReadonlyArray<WaitingOnItem> {
+  const working = children.filter(
+    (child) =>
+      threadRuntimeIsActive(child.runtime) ||
+      backgroundWorkHoldsCompletion(child.pendingBackgroundTasks),
+  );
+  return waitingOn(thread, working).filter((item) => item.kind === "agent");
+}

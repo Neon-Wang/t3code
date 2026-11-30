@@ -5099,6 +5099,8 @@
   "4205928193aec525": "Posponer",
   "6ada35bfeaf4a4c7": "Abre el hilo",
   "95c5caae5b3e208a": "Reactivado",
+  "85cef20982ec280d": "{count} en ejecución · {names}",
+  "78500d6430a46a5e": "Ningún subagente en ejecución",
   "a94f4f487f873c7c": "Borrador",
   "79e1c2414afe8ab5": "Se envía al reconectar",
   "182ddc0acf67e55e": "Nuevo hilo en {branch}",

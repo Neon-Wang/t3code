@@ -5100,6 +5100,8 @@
   "4205928193aec525": "Adiar",
   "6ada35bfeaf4a4c7": "Abre a thread",
   "95c5caae5b3e208a": "Despertou",
+  "85cef20982ec280d": "{count} em execução · {names}",
+  "78500d6430a46a5e": "Nenhum subagente em execução",
   "a94f4f487f873c7c": "Rascunho",
   "79e1c2414afe8ab5": "Envia ao reconectar",
   "182ddc0acf67e55e": "Nova thread em {branch}",

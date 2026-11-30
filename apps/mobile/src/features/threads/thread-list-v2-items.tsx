@@ -1,4 +1,4 @@
-import { waitingOn } from "@t3tools/client-runtime/state/waiting-on";
+import { runningSubagents, waitingOn } from "@t3tools/client-runtime/state/waiting-on";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
@@ -861,6 +861,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     () => (status === "waiting" ? waitingOn(thread, children) : []),
     [status, thread, children],
   );
+  const runningAgents = useMemo(() => runningSubagents(thread, children), [thread, children]);
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
   const workingLabel = STATUS_LABEL_BY_STATUS[status];
   const showsWoke = status === "ready" && props.wokeAt !== null;
@@ -1520,6 +1521,33 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           )}
         >
           {thread.branch ?? gt("No branch")}
+        </Text>
+      </View>
+      <View className="mt-1 flex-row items-center gap-2">
+        <SymbolView
+          name="person.2"
+          size={machineIconSize}
+          tintColorClassName={
+            selected
+              ? selectedThreadRowColors.mutedIconTintClassName
+              : rowAppearance.tertiaryIconTintClassName
+          }
+        />
+        <Text
+          numberOfLines={1}
+          className={cn(
+            "flex-1 text-xs",
+            selected
+              ? selectedThreadRowColors.mutedForegroundClassName
+              : rowAppearance.tertiaryForegroundClassName,
+          )}
+        >
+          {runningAgents.length > 0
+            ? gt("{count} running · {names}", {
+                count: runningAgents.length,
+                names: runningAgents.map((item) => item.title).join(", "),
+              })
+            : gt("No subagents running")}
         </Text>
       </View>
       <View className="mt-1 flex-row items-center gap-2">

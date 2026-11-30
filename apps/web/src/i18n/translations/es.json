@@ -12469,6 +12469,8 @@
     }
   ],
   "5d6540625f71db8c": "Esperando a {title}",
+  "78500d6430a46a5e": "Ningún subagente en ejecución",
+  "85cef20982ec280d": "{count} en ejecución · {names}",
   "e7f35f60e6229cf5": "App de escritorio",
   "77be1b7e2a1d3d31": "{count, plural, one {¿Actualizar {count} máquina?} other {¿Actualizar {count} máquinas?}}",
   "e4892b21e88abb60": "{count, plural, one {{count} actualización de proveedor} other {{count} actualizaciones de proveedores}}",

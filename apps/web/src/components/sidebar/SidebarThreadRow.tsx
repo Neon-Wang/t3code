@@ -1,4 +1,4 @@
-import { SidebarWaitingLead, SidebarWaitingDetails } from "./SidebarWaitingOn";
+import { SidebarSubagentLine, SidebarWaitingLead, SidebarWaitingDetails } from "./SidebarWaitingOn";
 import { ThreadInboxButton } from "../inbox/ThreadInbox";
 import { useThreadInbox } from "../../state/inbox";
 import { visibleThreadTodoProgress } from "@t3tools/client-runtime/state/thread-todo";
@@ -1688,7 +1688,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       // The hints are the rendered heights inside py-0.5. Revealing the open thread measures rows
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
-        "list-none py-0.5 [content-visibility:auto] [contain-intrinsic-size:auto_96px]",
+        "list-none py-0.5 [content-visibility:auto] [contain-intrinsic-size:auto_114px]",
         sortable?.isDragging && "relative z-20",
       )}
     >
@@ -1720,7 +1720,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       >
         <div
           className={cn(
-            "relative z-10 h-24 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
+            "relative z-10 h-28.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
           )}
         >
           <div className="flex h-5 min-w-0 items-center gap-1.5">
@@ -1912,6 +1912,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             ) : null}
           </div>
           {branchLine}
+          <SidebarSubagentLine
+            thread={thread}
+            providerEntryByInstanceId={props.providerEntryByInstanceId}
+          />
           {deviceLine}
           {todoBar}
         </div>
