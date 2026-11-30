@@ -36583,5 +36583,7 @@
   "e5da95eff95b75d3": "Étiquette",
   "02c9859e2c476086": "Instance",
   "bcd9fe2217427d16": "Sous-agent {id}",
-  "8230248402b1a093": "Propre {self} · Sous-agents {subagents}"
+  "8230248402b1a093": "Propre {self} · Sous-agents {subagents}",
+  "78500d6430a46a5e": "Aucun sous-agent en cours",
+  "85cef20982ec280d": "{count} en cours · {names}"
 }

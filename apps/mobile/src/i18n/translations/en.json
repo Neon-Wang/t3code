@@ -22180,5 +22180,7 @@
   "4d5bf65f7b3a7e59": "{count} need you",
   "7fe6ac101c7980f3": "{count} live",
   "e0315c1971520881": "Telemetry",
-  "0383ff5769d3e2ae": "Send pseudonymous product usage events and T3 Connect connection traces. Off by default."
+  "0383ff5769d3e2ae": "Send pseudonymous product usage events and T3 Connect connection traces. Off by default.",
+  "78500d6430a46a5e": "No subagents running",
+  "85cef20982ec280d": "{count} running · {names}"
 }

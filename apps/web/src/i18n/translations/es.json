@@ -36812,5 +36812,7 @@
   "e5da95eff95b75d3": "Etiqueta",
   "02c9859e2c476086": "Instancia",
   "bcd9fe2217427d16": "Subagente {id}",
-  "8230248402b1a093": "Propio {self} · Subagentes {subagents}"
+  "8230248402b1a093": "Propio {self} · Subagentes {subagents}",
+  "78500d6430a46a5e": "Ningún subagente en ejecución",
+  "85cef20982ec280d": "{count} en ejecución · {names}"
 }

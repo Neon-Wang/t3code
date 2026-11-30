@@ -1,4 +1,4 @@
-import { SidebarWaitingLead, SidebarWaitingDetails } from "./SidebarWaitingOn";
+import { SidebarSubagentLine, SidebarWaitingLead, SidebarWaitingDetails } from "./SidebarWaitingOn";
 import { ThreadInboxButton } from "../inbox/ThreadInbox";
 import { useThreadInbox } from "../../state/inbox";
 import { visibleThreadTodoProgress } from "@t3tools/client-runtime/state/thread-todo";
@@ -1753,7 +1753,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Summed in px at the 16px default, then set in rem so the card grows with the interface font
   // size like its contents do.
   const defaultCard = isDefaultSidebarRowLayout(props.layout);
-  const cardHeight = defaultCard ? "6rem" : `${sidebarCardHeightRem({
+  const cardHeight = defaultCard ? "7.125rem" : `${sidebarCardHeightRem({
     middleFolds,
     bottomFolds,
     titleLine,
@@ -2239,6 +2239,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : null}
           </div>
           {branchLine}
+          <SidebarSubagentLine
+            thread={thread}
+            providerEntryByInstanceId={props.providerEntryByInstanceId}
+          />
           {deviceLine}
           {todoBar}
           </>) : (<>

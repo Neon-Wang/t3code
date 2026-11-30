@@ -22124,5 +22124,7 @@
   "4d5bf65f7b3a7e59": "{count} warten auf dich",
   "7fe6ac101c7980f3": "Laufend: {count}",
   "e0315c1971520881": "Telemetrie",
-  "0383ff5769d3e2ae": "Pseudonyme Produktnutzungsereignisse und T3 Connect-Verbindungs-Traces senden. Standardmäßig deaktiviert."
+  "0383ff5769d3e2ae": "Pseudonyme Produktnutzungsereignisse und T3 Connect-Verbindungs-Traces senden. Standardmäßig deaktiviert.",
+  "78500d6430a46a5e": "Keine Subagenten aktiv",
+  "85cef20982ec280d": "{count} aktiv · {names}"
 }

@@ -27162,5 +27162,7 @@
   "4d5bf65f7b3a7e59": "{count} need you",
   "7fe6ac101c7980f3": "{count} live",
   "e0315c1971520881": "Telemetria",
-  "0383ff5769d3e2ae": "Wysyłaj pseudonimowe zdarzenia użycia produktu i ślady połączeń T3 Connect. Domyślnie wyłączone."
+  "0383ff5769d3e2ae": "Wysyłaj pseudonimowe zdarzenia użycia produktu i ślady połączeń T3 Connect. Domyślnie wyłączone.",
+  "78500d6430a46a5e": "Brak działających subagentów",
+  "85cef20982ec280d": "{count} działa · {names}"
 }

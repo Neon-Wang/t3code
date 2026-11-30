@@ -36744,5 +36744,7 @@
   "e5da95eff95b75d3": "Tag",
   "02c9859e2c476086": "Instância",
   "bcd9fe2217427d16": "Subagente {id}",
-  "8230248402b1a093": "Próprio {self} · Subagentes {subagents}"
+  "8230248402b1a093": "Próprio {self} · Subagentes {subagents}",
+  "78500d6430a46a5e": "Nenhum subagente em execução",
+  "85cef20982ec280d": "{count} em execução · {names}"
 }

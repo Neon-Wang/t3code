@@ -22164,5 +22164,7 @@
   "4d5bf65f7b3a7e59": "{count} behöver din uppmärksamhet",
   "7fe6ac101c7980f3": "Körs: {count}",
   "e0315c1971520881": "Telemetri",
-  "0383ff5769d3e2ae": "Skicka pseudonymiserade produktanvändningshändelser och anslutningsspår för T3 Connect. Avstängt som standard."
+  "0383ff5769d3e2ae": "Skicka pseudonymiserade produktanvändningshändelser och anslutningsspår för T3 Connect. Avstängt som standard.",
+  "78500d6430a46a5e": "Inga underagenter körs",
+  "85cef20982ec280d": "{count} körs · {names}"
 }

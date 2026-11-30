@@ -1,6 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { waitingOn } from "@t3tools/client-runtime/state/waiting-on";
-import { ActivityIcon, CircleDotDashedIcon, TerminalIcon } from "lucide-react";
+import { runningSubagents, waitingOn } from "@t3tools/client-runtime/state/waiting-on";
+import { ActivityIcon, BotIcon, CircleDotDashedIcon, TerminalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useGT, useMessages } from "gt-react";
@@ -116,4 +116,43 @@ export function SidebarWaitingDetails(props: {
       </div>
     );
   });
+}
+
+/** The card's subagent line: which subagents the thread is running right now. */
+export function SidebarSubagentLine(props: {
+  thread: SidebarThreadSummary;
+  providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
+}) {
+  const gt = useGT();
+  const children = useActiveChildThreads(
+    scopeThreadRef(props.thread.environmentId, props.thread.id),
+  );
+  const agents = runningSubagents(props.thread, children);
+  const names = agents.map((item) => item.title).join(", ");
+  return (
+    <div className="mt-0.5 flex h-4 min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+      <span className="inline-flex w-4 shrink-0 justify-center">
+        <BotIcon aria-hidden className={cn("size-3", agents.length === 0 && "opacity-50")} />
+      </span>
+      {agents.length === 0 ? (
+        <span className="min-w-0 flex-1 truncate opacity-60">{gt("No subagents running")}</span>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate">
+            {gt("{count} running · {names}", { count: agents.length, names })}
+          </span>
+          <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
+            {agents.slice(0, MAX_LEAD_ICONS).map((item) => (
+              <WaitingOnIcon
+                key={item.key}
+                item={item}
+                providerEntryByInstanceId={props.providerEntryByInstanceId}
+                className="size-3"
+              />
+            ))}
+          </span>
+        </>
+      )}
+    </div>
+  );
 }

@@ -36808,5 +36808,7 @@
   "e5da95eff95b75d3": "Tag",
   "02c9859e2c476086": "Instance",
   "bcd9fe2217427d16": "Subagent {id}",
-  "8230248402b1a093": "Self {self} · Subagents {subagents}"
+  "8230248402b1a093": "Self {self} · Subagents {subagents}",
+  "78500d6430a46a5e": "No subagents running",
+  "85cef20982ec280d": "{count} running · {names}"
 }
