@@ -36810,5 +36810,5 @@
   "bcd9fe2217427d16": "Subagent {id}",
   "8230248402b1a093": "Self {self} · Subagents {subagents}",
   "78500d6430a46a5e": "No subagents running",
-  "85cef20982ec280d": "{count} running · {names}"
+  "a84f26cf58d6fb77": "Subagents running"
 }

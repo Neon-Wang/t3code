@@ -1045,8 +1045,11 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   );
   const runningAgents = useMemo(() => runningSubagents(thread, children), [thread, children]);
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
+  // Waiting only on its own subagents reads as working; the subagent line names who is busy.
+  const waitsOnSubagents =
+    waitingItems.length > 0 && waitingItems.every((item) => item.kind === "agent");
   const showsWoke = status === "ready" && props.wokeAt !== null;
-  const statusEntry = threadRowStatusLabel(status, {
+  const statusEntry = threadRowStatusLabel(waitsOnSubagents ? "working" : status, {
     goalActive: thread.goal?.status === "active",
     unread: isUnread,
   });
@@ -1075,8 +1078,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           (status === "waiting"
             ? waitingItems.length
               ? waitingItems.map(({ title }) => gt("Waiting on {title}", { title })).join(", ")
-              : gt("Waiting", { $context: "thread status" })
-            : gt("Working", { $context: "thread status" })),
+              : gt({ context: "thread status" })`Waiting`
+            : gt({ context: "thread status" })`Working`),
       timeLabel,
       snoozeWakeLabel: snoozedRow && !pendingSync ? snoozeWakeLabelText : undefined,
       providerNameLabel,
@@ -1585,7 +1588,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             </Pressable>
           ) : statusLabel ? (
             <View className="flex-row items-center gap-1">
-              {status === "waiting" && waitingItems.length > 0 ? (
+              {status === "waiting" && waitingItems.length > 0 && !waitsOnSubagents ? (
                 <View className="flex-row items-center gap-1">
                   {waitingItems.slice(0, 3).map((item) => {
                     const provider = props.providers?.find(
@@ -1774,19 +1777,45 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         <Text
           numberOfLines={1}
           className={cn(
-            "flex-1 text-xs",
+            "shrink text-xs",
+            runningAgents.length === 0 && "flex-1",
             selected
               ? selectedThreadRowColors.mutedForegroundClassName
               : rowAppearance.tertiaryForegroundClassName,
           )}
         >
-          {runningAgents.length > 0
-            ? gt("{count} running · {names}", {
-                count: runningAgents.length,
-                names: runningAgents.map((item) => item.title).join(", "),
-              })
-            : gt("No subagents running")}
+          {runningAgents.length > 0 ? gt("Subagents running") : gt("No subagents running")}
         </Text>
+        {runningAgents.length > 0 ? (
+          <View
+            className="shrink-0 flex-row items-center gap-1 overflow-hidden"
+            accessibilityLabel={runningAgents.map((item) => item.title).join(", ")}
+          >
+            {runningAgents.map((item) => {
+              const provider = props.providers?.find(
+                (entry) => entry.instanceId === item.providerInstanceId,
+              );
+              return provider ? (
+                <ProviderInstanceIcon
+                  key={item.key}
+                  iconUrl={provider.iconUrl}
+                  provider={provider.driver}
+                  size={machineIconSize}
+                  displayName={resolveProviderInstanceDisplayName(provider)}
+                  accentColor={normalizeProviderAccentColor(provider.accentColor)}
+                  surfaceColor={rowAppearance.providerIconSurfaceColor}
+                />
+              ) : (
+                <SymbolView
+                  key={item.key}
+                  name="person.2"
+                  size={machineIconSize}
+                  tintColorClassName={rowAppearance.tertiaryIconTintClassName}
+                />
+              );
+            })}
+          </View>
+        ) : null}
       </View>
       <View className="mt-1 flex-row items-center gap-2">
         {(rawStatus === "failed" || rawStatus === "limited") && thread.runtime?.lastError ? (

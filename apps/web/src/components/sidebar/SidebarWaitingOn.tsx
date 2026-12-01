@@ -118,7 +118,16 @@ export function SidebarWaitingDetails(props: {
   });
 }
 
-/** The card's subagent line: which subagents the thread is running right now. */
+/**
+ * True when everything the thread waits on is its own subagents. The card then reads as working:
+ * the subagent line already names who is busy, so "Waiting" would undersell it.
+ */
+export function useWaitsOnlyOnSubagents(thread: SidebarThreadSummary): boolean {
+  const items = useWaitingOn(thread);
+  return items.length > 0 && items.every((item) => item.kind === "agent");
+}
+
+/** The card's subagent line: which subagents the thread is running right now, one icon each. */
 export function SidebarSubagentLine(props: {
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
@@ -128,7 +137,6 @@ export function SidebarSubagentLine(props: {
     scopeThreadRef(props.thread.environmentId, props.thread.id),
   );
   const agents = runningSubagents(props.thread, children);
-  const names = agents.map((item) => item.title).join(", ");
   return (
     <div className="mt-0.5 flex h-4 min-w-0 items-center gap-1.5 text-secondary-label text-xs">
       <span className="inline-flex w-4 shrink-0 justify-center">
@@ -138,11 +146,13 @@ export function SidebarSubagentLine(props: {
         <span className="min-w-0 flex-1 truncate opacity-60">{gt("No subagents running")}</span>
       ) : (
         <>
-          <span className="min-w-0 flex-1 truncate">
-            {gt("{count} running · {names}", { count: agents.length, names })}
-          </span>
-          <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
-            {agents.slice(0, MAX_LEAD_ICONS).map((item) => (
+          <span className="min-w-0 shrink truncate">{gt("Subagents running")}</span>
+          {/* Icons come first: the label truncates before any icon is dropped. */}
+          <span
+            aria-label={agents.map((item) => item.title).join(", ")}
+            className="inline-flex min-w-0 shrink-0 items-center gap-1 overflow-hidden"
+          >
+            {agents.map((item) => (
               <WaitingOnIcon
                 key={item.key}
                 item={item}
