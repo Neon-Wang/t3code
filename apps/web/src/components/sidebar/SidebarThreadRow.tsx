@@ -1,4 +1,9 @@
-import { SidebarSubagentLine, SidebarWaitingLead, SidebarWaitingDetails } from "./SidebarWaitingOn";
+import {
+  SidebarSubagentLine,
+  SidebarWaitingDetails,
+  SidebarWaitingLead,
+  useWaitsOnlyOnSubagents,
+} from "./SidebarWaitingOn";
 import { ThreadInboxButton } from "../inbox/ThreadInbox";
 import { useThreadInbox } from "../../state/inbox";
 import { visibleThreadTodoProgress } from "@t3tools/client-runtime/state/thread-todo";
@@ -814,6 +819,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     lastVisitedAt,
     hasOpenQuestions: openQuestions.length > 0,
   });
+  const waitsOnSubagents = useWaitsOnlyOnSubagents(thread);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =
@@ -840,11 +846,17 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           className: "text-info-foreground",
         }
       : status === "waiting"
-        ? {
-            label: gt("Waiting", { $context: "thread status" }),
-            icon: "waiting" as const,
-            className: "text-muted-foreground",
-          }
+        ? waitsOnSubagents
+          ? {
+              label: gt("Working", { $context: "thread status" }),
+              icon: "working" as const,
+              className: "text-info-foreground",
+            }
+          : {
+              label: gt("Waiting", { $context: "thread status" }),
+              icon: "waiting" as const,
+              className: "text-muted-foreground",
+            }
         : status === "approval"
           ? {
               label: gt("Approval", { $context: "thread status: needs approval" }),

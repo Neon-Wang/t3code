@@ -12483,7 +12483,7 @@
   ],
   "5d6540625f71db8c": "Väntar på {title}",
   "78500d6430a46a5e": "Inga underagenter körs",
-  "85cef20982ec280d": "{count} körs · {names}",
+  "a84f26cf58d6fb77": "Underagenter körs",
   "e7f35f60e6229cf5": "Skrivbordsapp",
   "77be1b7e2a1d3d31": "{count, plural, one {Uppdatera {count} dator?} other {Uppdatera {count} datorer?}}",
   "e4892b21e88abb60": "{count, plural, one {{count} leverantörsuppdatering} other {{count} leverantörsuppdateringar}}",
