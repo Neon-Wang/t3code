@@ -3,8 +3,7 @@ import { runningSubagents, waitingOn } from "@t3tools/client-runtime/state/waiti
 import { ActivityIcon, BotIcon, CircleDotDashedIcon, TerminalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useGT, useMessages } from "gt-react";
-import { waitingOnSubagentsLabel } from "@t3tools/client-runtime/state/subagentRuntime";
+import { useGT } from "gt-react";
 import { cn } from "../../lib/utils";
 import { shouldShowInstanceBadge } from "../../providerInstances";
 import { useActiveChildThreads } from "../../state/threads";
@@ -57,24 +56,20 @@ function WaitingOnIcon(props: {
   return <Icon aria-hidden className={cn("shrink-0", props.className)} />;
 }
 
-/** The waiting status's icon: who the thread waits on, or `fallback` when the roster is empty. */
+/** The waiting status's icon: the non-subagent work the thread waits on, or `fallback` when there is none. */
 export function SidebarWaitingLead(props: {
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   iconClassName: string;
   fallback: ReactNode;
 }) {
-  const m = useMessages();
-  const items = useWaitingOn(props.thread);
+  // Subagents have their own card line, so the status icon shows only the other work it holds for.
+  const items = useWaitingOn(props.thread).filter((item) => item.kind !== "agent");
   if (items.length === 0) return props.fallback;
   const hidden = items.length - MAX_LEAD_ICONS;
   return (
     <span
-      aria-label={
-        items.every((item) => item.kind === "agent")
-          ? waitingOnSubagentsLabel(items.length, m)
-          : items.map((item) => item.title).join(", ")
-      }
+      aria-label={items.map((item) => item.title).join(", ")}
       className="inline-flex shrink-0 items-center gap-1"
     >
       {items.slice(0, MAX_LEAD_ICONS).map((item) => (

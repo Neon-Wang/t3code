@@ -1048,6 +1048,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   // Waiting only on its own subagents reads as working; the subagent line names who is busy.
   const waitsOnSubagents =
     waitingItems.length > 0 && waitingItems.every((item) => item.kind === "agent");
+  // Subagents have their own line; the status icons show only the other work the thread holds for.
+  const leadWaitingItems = waitingItems.filter((item) => item.kind !== "agent");
   const showsWoke = status === "ready" && props.wokeAt !== null;
   const statusEntry = threadRowStatusLabel(waitsOnSubagents ? "working" : status, {
     goalActive: thread.goal?.status === "active",
@@ -1588,9 +1590,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             </Pressable>
           ) : statusLabel ? (
             <View className="flex-row items-center gap-1">
-              {status === "waiting" && waitingItems.length > 0 && !waitsOnSubagents ? (
+              {status === "waiting" && leadWaitingItems.length > 0 ? (
                 <View className="flex-row items-center gap-1">
-                  {waitingItems.slice(0, 3).map((item) => {
+                  {leadWaitingItems.slice(0, 3).map((item) => {
                     const provider = props.providers?.find(
                       (entry) => entry.instanceId === item.providerInstanceId,
                     );
@@ -1640,7 +1642,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
                       />
                     );
                   })}
-                  {waitingItems.length > 3 ? (
+                  {leadWaitingItems.length > 3 ? (
                     <Text
                       className={cn(
                         "text-xs tabular-nums",
@@ -1649,7 +1651,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
                           : statusLabel.className,
                       )}
                     >
-                      +{waitingItems.length - 3}
+                      +{leadWaitingItems.length - 3}
                     </Text>
                   ) : null}
                 </View>
