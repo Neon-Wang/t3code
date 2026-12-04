@@ -633,7 +633,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Provider update checks`]
       : []),
     ...(settings.telemetryEnabled !== DEFAULT_UNIFIED_SETTINGS.telemetryEnabled
-      ? [gt("Telemetry")]
+      ? [gt`Telemetry`]
       : []),
     ...(settings.continueThreadsAfterServerUpdate !==
     DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate
@@ -1255,18 +1255,16 @@ export function GeneralSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="privacy" title={gt("Privacy")}>
+      <SettingsSection id="privacy" title={gt`Privacy`}>
         <SettingsRow
           {...setting("telemetry")}
           managed={primarySettings.telemetryEnabled ? undefined : telemetryDenial}
-          description={gt(
-            "Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.",
-          )}
+          description={gt`Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.`}
           resetAction={
             primarySettingsAvailable &&
             primarySettings.telemetryEnabled !== DEFAULT_UNIFIED_SETTINGS.telemetryEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset telemetry to default")}
+                ariaLabel={gt`Reset telemetry to default`}
                 onClick={() =>
                   updatePrimarySettings({
                     telemetryEnabled: DEFAULT_UNIFIED_SETTINGS.telemetryEnabled,
@@ -1282,7 +1280,7 @@ export function GeneralSettingsPanel() {
               onCheckedChange={(checked) =>
                 updatePrimarySettings({ telemetryEnabled: Boolean(checked) })
               }
-              aria-label={gt("Telemetry")}
+              aria-label={gt`Telemetry`}
             />
           }
         />
@@ -2522,15 +2520,13 @@ export function MaintenanceSettingsPanel() {
           serverScoped
           settingKeys={["telemetryEnabled"]}
           id="maintenance-telemetry"
-          title={gt("Telemetry")}
+          title={gt`Telemetry`}
           managed={settings.telemetryEnabled ? undefined : telemetryDenial}
-          description={gt(
-            "Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.",
-          )}
+          description={gt`Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.`}
           resetAction={
             settings.telemetryEnabled !== DEFAULT_UNIFIED_SETTINGS.telemetryEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset telemetry to default")}
+                ariaLabel={gt`Reset telemetry to default`}
                 onClick={() =>
                   updateSettings({
                     telemetryEnabled: DEFAULT_UNIFIED_SETTINGS.telemetryEnabled,
@@ -2544,7 +2540,7 @@ export function MaintenanceSettingsPanel() {
               settingKeys={["telemetryEnabled"]}
               checked={settings.telemetryEnabled}
               onCheckedChange={(checked) => updateSettings({ telemetryEnabled: Boolean(checked) })}
-              aria-label={gt("Telemetry")}
+              aria-label={gt`Telemetry`}
             />
           }
         />
@@ -2633,16 +2629,14 @@ export function AboutSettingsPanel() {
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
           id="about-telemetry"
-          title={gt("Telemetry")}
+          title={gt`Telemetry`}
           managed={primarySettings.telemetryEnabled ? undefined : telemetryOff}
-          description={gt(
-            "Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.",
-          )}
+          description={gt`Send pseudonymous product usage events and T3 Connect connection traces. Off by default; prompts, responses, file contents, and credentials are never sent.`}
           resetAction={
             primarySettingsAvailable &&
             primarySettings.telemetryEnabled !== DEFAULT_UNIFIED_SETTINGS.telemetryEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset telemetry to default")}
+                ariaLabel={gt`Reset telemetry to default`}
                 onClick={() =>
                   updatePrimarySettings({
                     telemetryEnabled: DEFAULT_UNIFIED_SETTINGS.telemetryEnabled,
@@ -2658,7 +2652,7 @@ export function AboutSettingsPanel() {
               onCheckedChange={(checked) =>
                 updatePrimarySettings({ telemetryEnabled: Boolean(checked) })
               }
-              aria-label={gt("Telemetry")}
+              aria-label={gt`Telemetry`}
             />
           }
         />

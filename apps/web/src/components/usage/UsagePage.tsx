@@ -578,7 +578,7 @@ export function UsagePage() {
                 <div className="flex flex-wrap items-center gap-4 pb-4">
                   {(["instances", "tags"] as const).map((kind) => {
                     const selected = preferences[kind] ?? [];
-                    const label = kind === "instances" ? gt("Instances") : gt("Tags");
+                    const label = kind === "instances" ? gt`Instances` : gt`Tags`;
                     return (
                       <Menu key={kind}>
                         <MenuTrigger render={<InlineButton />}>
@@ -591,7 +591,7 @@ export function UsagePage() {
                             checked={!selected.length}
                             onClick={() => updatePreferences({ [kind]: [] })}
                           >
-                            {gt("All")}
+                            {gt`All`}
                           </MenuCheckboxItem>
                           <MenuSeparator />
                           {merged[kind].map((row) => (
@@ -614,7 +614,7 @@ export function UsagePage() {
                                 />
                               )}
                               {row.label ||
-                                (kind === "instances" ? gt("Unattributed") : gt("Untagged"))}
+                                (kind === "instances" ? gt`Unattributed` : gt`Untagged`)}
                             </MenuCheckboxItem>
                           ))}
                         </MenuPopup>
@@ -1012,21 +1012,19 @@ function UsageOverview({
         {breakdown === "threads" || breakdown === "projects" ? (
           <>
             {selectedEnvironments.some((e) => e.summary && !e.summary.threadCosts) && (
-              <p className="py-2 text-xs text-muted-foreground">{gt("Server version too old")}</p>
+              <p className="py-2 text-xs text-muted-foreground">{gt`Server version too old`}</p>
             )}
             <UsageCostGroups
               groups={groupThreadCosts(merged.threadCosts ?? [], breakdown)}
               metric={metric === "tokens" ? "tokens" : "cost"}
-              nameLabel={breakdown === "projects" ? gt("Project") : gt("Thread")}
+              nameLabel={breakdown === "projects" ? gt`Project` : gt`Thread`}
             />
           </>
         ) : breakdown === "instances" || breakdown === "tags" ? (
           <>
             {breakdown === "tags" && (
               <p className="pb-1 text-xs text-muted-foreground">
-                {gt(
-                  "An instance can have multiple tags, so group totals may exceed overall usage.",
-                )}
+                {gt`An instance can have multiple tags, so group totals may exceed overall usage.`}
               </p>
             )}
             <UsageBreakdownTable
@@ -1045,8 +1043,8 @@ function UsageOverview({
                   tokens: row.totalTokens,
                 }))}
               metric={metric === "tokens" ? "tokens" : "cost"}
-              nameLabel={breakdown === "instances" ? gt("Instance") : gt("Tag")}
-              fallbackLabel={breakdown === "tags" ? gt("Untagged") : gt("Unattributed")}
+              nameLabel={breakdown === "instances" ? gt`Instance` : gt`Tag`}
+              fallbackLabel={breakdown === "tags" ? gt`Untagged` : gt`Unattributed`}
             />
           </>
         ) : breakdown === "model" ? (

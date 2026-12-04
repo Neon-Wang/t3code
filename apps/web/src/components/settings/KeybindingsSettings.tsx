@@ -1523,9 +1523,9 @@ function HideThreadKeybinding({ rows }: { rows: readonly KeybindingRow[] }) {
   const [shortcut, setShortcut] = useHideShortcut();
   const [recording, setRecording] = useState(false);
   return (
-    <SettingsSection title={gt("This device")}>
+    <SettingsSection title={gt`This device`}>
       <SettingsRow
-        title={gt("Hide current thread")}
+        title={gt`Hide current thread`}
         control={
           <>
             <Button
@@ -1560,7 +1560,7 @@ function HideThreadKeybinding({ rows }: { rows: readonly KeybindingRow[] }) {
                 ) {
                   toastManager.add({
                     type: "error",
-                    title: gt("This shortcut is already set up."),
+                    title: gt`This shortcut is already set up.`,
                   });
                   return;
                 }
@@ -1569,14 +1569,14 @@ function HideThreadKeybinding({ rows }: { rows: readonly KeybindingRow[] }) {
               }}
             >
               {recording
-                ? gt("Press shortcut")
+                ? gt`Press shortcut`
                 : shortcut
                   ? formatShortcutLabel(shortcut)
-                  : gt("Unassigned")}
+                  : gt`Unassigned`}
             </Button>
             {shortcut ? (
               <Button size="sm" variant="ghost" onClick={() => setShortcut(null)}>
-                {gt("Remove")}
+                {gt`Remove`}
               </Button>
             ) : null}
           </>
@@ -1757,7 +1757,7 @@ export function KeybindingsSettingsPanel() {
 
   const cancelAdd = () => setIsAddingBinding(false);
 
-  const showHideShortcut = gt("Hide current thread")
+  const showHideShortcut = gt`Hide current thread`
     .toLowerCase()
     .includes(query.trim().toLowerCase());
   const rowActions: KeybindingRowActions = {

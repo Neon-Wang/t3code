@@ -57,7 +57,7 @@ export function InboxScreen() {
       case "urgent-header":
         sections.push({
           key: row.key,
-          title: gt("Urgent"),
+          title: gt`Urgent`,
           urgent: true,
           status: null,
           questions: [],
@@ -67,11 +67,11 @@ export function InboxScreen() {
         const environment = row.environment;
         environmentLabel = environment.label;
         const text = environment.failed
-          ? gt("Could not load this environment’s inbox.")
+          ? gt`Could not load this environment’s inbox.`
           : environment.pending && environment.snapshot === null
-            ? gt("Loading inbox…")
+            ? gt`Loading inbox…`
             : environment.snapshot?.askHumanAvailable === false
-              ? gt("ask-human is unavailable in this environment.")
+              ? gt`ask-human is unavailable in this environment.`
               : null;
         if (text !== null) {
           sections.push({
@@ -85,7 +85,7 @@ export function InboxScreen() {
         break;
       }
       case "project": {
-        const project = row.title || gt("Other");
+        const project = row.title || gt`Other`;
         sections.push({
           key: row.key,
           title: showEnvironment ? `${environmentLabel} · ${project}` : project,
@@ -107,7 +107,7 @@ export function InboxScreen() {
   const empty = sections.length === 0;
 
   return (
-    <SettingsScreen title={gt("Inbox")} workspaceRoot>
+    <SettingsScreen title={gt`Inbox`} workspaceRoot>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
@@ -118,8 +118,8 @@ export function InboxScreen() {
           {empty ? (
             <Text textRole="body" className="py-12 text-center text-foreground-muted">
               {environments.length === 0
-                ? gt("Connect an environment to see pending questions.")
-                : gt("No pending questions.")}
+                ? gt`Connect an environment to see pending questions.`
+                : gt`No pending questions.`}
             </Text>
           ) : null}
           {sections.map((section) => (
@@ -161,7 +161,7 @@ export function InboxScreen() {
         </View>
       </ScreenScrollView>
       {selected ? (
-        <Sheet key={selected.key} title={gt("Inbox")} onClose={() => setSelectedKey(null)}>
+        <Sheet key={selected.key} title={gt`Inbox`} onClose={() => setSelectedKey(null)}>
           <ScreenScrollView
             className="flex-1 bg-sheet-solid"
             contentInsetAdjustmentBehavior="automatic"
@@ -216,8 +216,8 @@ function InboxQuestionListRow({
     <RowPressable
       accessibilityRole="button"
       accessibilityLabel={[
-        row.item.urgent ? gt("Urgent") : null,
-        row.item.kind === "action" ? gt("Action required") : gt("Decision"),
+        row.item.urgent ? gt`Urgent` : null,
+        row.item.kind === "action" ? gt`Action required` : gt`Decision`,
         row.item.question,
         where,
       ]

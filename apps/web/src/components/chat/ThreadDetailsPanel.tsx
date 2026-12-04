@@ -330,6 +330,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               {!props.draftId && visible.inbox ? (
                 <ThreadInboxSection threadRef={activeThreadRef} />
               ) : null}
+              {visible.cost && props.isServerThread && !props.draftId && density === "full" ? (
+                <ThreadDetailsCost environmentId={props.environmentId} threadId={props.threadId} />
+              ) : null}
               <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}

@@ -307,7 +307,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
                 ) : null}
               </span>
             }
-            label={gt("Inbox")}
+            label={gt`Inbox`}
             onClick={() => {
               closeMobileSidebar();
               void navigate({ to: "/inbox" });

@@ -17,11 +17,11 @@ export function HiddenThreadNotice({
   return (
     <div className="flex shrink-0 items-center justify-center gap-1 border-b bg-muted/40 px-3 text-xs text-muted-foreground">
       {project
-        ? gt("This project is hidden on this device.")
-        : gt("This thread is hidden on this device.")}{" "}
+        ? gt`This project is hidden on this device.`
+        : gt`This thread is hidden on this device.`}{" "}
       ·
       <Button variant="link" size="xs" onClick={() => unhideItem(hiddenItem)}>
-        {project ? gt("Unhide project") : gt("Unhide")}
+        {project ? gt`Unhide project` : gt`Unhide`}
       </Button>
     </div>
   );

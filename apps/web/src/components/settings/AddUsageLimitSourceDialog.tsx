@@ -110,7 +110,7 @@ export function AddUsageLimitSourceDialog({
       </Label>
       <SecretSourceInput
         id="usage-source-key"
-        aria-label={http ? gt("Bearer token (optional)") : gt("Management key")}
+        aria-label={http ? gt`Bearer token (optional)` : gt`Management key`}
         value={keyDraft}
         environmentId={environmentId}
         sources={secretSources}
@@ -135,7 +135,7 @@ export function AddUsageLimitSourceDialog({
             {http ? (
               <T>Add an HTTP quota source</T>
             ) : kind === "relay" ? (
-              gt("Add usage source")
+              gt`Add usage source`
             ) : (
               <T>Add a CLIProxyAPI hub</T>
             )}
@@ -146,9 +146,7 @@ export function AddUsageLimitSourceDialog({
                 Read quotas from an endpoint on <Var>{environmentLabel}</Var>.
               </T>
             ) : kind === "relay" ? (
-              gt("Show account limits from the relay on {environment}.", {
-                environment: environmentLabel,
-              })
+              gt`Show account limits from the relay on ${{ environment: environmentLabel }}.`
             ) : (
               <T>
                 Show the quota of every Codex, Claude, and Grok account the hub pools, next to the
@@ -167,7 +165,7 @@ export function AddUsageLimitSourceDialog({
             }}
           >
             <div className="grid gap-1.5">
-              <Label htmlFor="usage-source-kind">{gt("Source type")}</Label>
+              <Label htmlFor="usage-source-kind">{gt`Source type`}</Label>
               <Select
                 value={kind}
                 onValueChange={(value) => {
@@ -179,22 +177,22 @@ export function AddUsageLimitSourceDialog({
                 <SelectTrigger id="usage-source-kind">
                   <SelectValue>
                     {kind === "relay"
-                      ? gt("Usage relay")
+                      ? gt`Usage relay`
                       : kind === "http"
-                        ? gt("HTTP quota source")
-                        : gt("CLI Proxy")}
+                        ? gt`HTTP quota source`
+                        : gt`CLI Proxy`}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
-                  <SelectItem value="cliproxy">{gt("CLI Proxy")}</SelectItem>
-                  <SelectItem value="relay">{gt("Usage relay")}</SelectItem>
-                  <SelectItem value="http">{gt("HTTP quota source")}</SelectItem>
+                  <SelectItem value="cliproxy">{gt`CLI Proxy`}</SelectItem>
+                  <SelectItem value="relay">{gt`Usage relay`}</SelectItem>
+                  <SelectItem value="http">{gt`HTTP quota source`}</SelectItem>
                 </SelectPopup>
               </Select>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="usage-source-url">
-                {http ? <T>Endpoint URL</T> : kind === "relay" ? gt("Relay URL") : <T>Hub URL</T>}
+                {http ? <T>Endpoint URL</T> : kind === "relay" ? gt`Relay URL` : <T>Hub URL</T>}
               </Label>
               <Input
                 id="usage-source-url"
@@ -247,14 +245,14 @@ export function AddUsageLimitSourceDialog({
               >
                 <div className="grid gap-0.5">
                   <p id="usage-source-reset-heading" className="text-sm font-medium">
-                    {gt("Reset credits hub (optional)")}
+                    {gt`Reset credits hub (optional)`}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {gt("Enter both fields to redeem reset credits through the hub.")}
+                    {gt`Enter both fields to redeem reset credits through the hub.`}
                   </p>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="usage-source-hub-url">{gt("Hub URL")}</Label>
+                  <Label htmlFor="usage-source-hub-url">{gt`Hub URL`}</Label>
                   <Input
                     id="usage-source-hub-url"
                     placeholder="https://hub.example.ts.net:8318"
@@ -275,10 +273,10 @@ export function AddUsageLimitSourceDialog({
               onOpenChange(false);
             }}
           >
-            {gt("Cancel")}
+            {gt`Cancel`}
           </Button>
           <Button type="submit" form={formId} disabled={!canSave}>
-            {http ? <T>Add source</T> : kind === "relay" ? gt("Add usage source") : <T>Add hub</T>}
+            {http ? <T>Add source</T> : kind === "relay" ? gt`Add usage source` : <T>Add hub</T>}
           </Button>
         </DialogFooter>
       </DialogPopup>

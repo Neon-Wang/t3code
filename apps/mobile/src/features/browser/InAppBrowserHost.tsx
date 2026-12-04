@@ -76,7 +76,7 @@ function BrowserPage({
     async (event: BrowserDownload) => {
       if (download.current) return;
       if (!/^https?:\/\//i.test(event.url)) {
-        setError(gt("This download format is not supported."));
+        setError(gt`This download format is not supported.`);
         return;
       }
       const controller = new AbortController();
@@ -101,14 +101,14 @@ function BrowserPage({
               savingRef.current = true;
               setSaving(true);
               await nativeDownloads.saveBrowserDownload(file.uri, name, mimeType);
-              if (alive.current) setSaved(gt("Saved {name} to Downloads/T3 Code.", { name }));
+              if (alive.current) setSaved(gt`Saved ${{ name }} to Downloads/T3 Code.`);
             } else {
               await file.share(controller.signal);
             }
           })().finally(() => file.dispose());
         } catch {
           if (alive.current && !controller.signal.aborted)
-            setError(gt("Download failed. Check the connection and try again."));
+            setError(gt`Download failed. Check the connection and try again.`);
         }
       })().finally(() => {
         savingRef.current = false;
@@ -149,7 +149,7 @@ function BrowserPage({
           setError(null);
         }
       } catch {
-        if (alive.current) setError(gt("The built-in browser could not start. Try again."));
+        if (alive.current) setError(gt`The built-in browser could not start. Try again.`);
       }
     })().finally(() => {
       attaching.current = false;
@@ -157,7 +157,7 @@ function BrowserPage({
   };
   const navigate = (target: string) => {
     if (!/^https?:\/\//i.test(target)) {
-      Alert.alert(gt("Browser"), gt("This link cannot open inside the App."));
+      Alert.alert(gt`Browser`, gt`This link cannot open inside the App.`);
       return;
     }
     setError(null);
@@ -186,27 +186,27 @@ function BrowserPage({
         <SafeAreaView style={{ flex: 1 }}>
           <View className="flex-row items-center gap-2 border-b border-border px-3 py-2">
             <MaterialButton
-              label={gt("Back")}
+              label={gt`Back`}
               tone="text"
               disabled={!canGoBack}
               onPress={() => webView.current?.goBack()}
             />
             <View className="min-w-0 flex-1">
               <AppText numberOfLines={1} className="font-t3-semibold text-foreground">
-                {title || gt("Browser")}
+                {title || gt`Browser`}
               </AppText>
               <AppText numberOfLines={1} className="text-xs text-foreground-muted">
                 {displayHost}
               </AppText>
             </View>
-            <MaterialButton label={gt("Close")} tone="text" disabled={saving} onPress={close} />
+            <MaterialButton label={gt`Close`} tone="text" disabled={saving} onPress={close} />
           </View>
           {progress > 0 && progress < 1 ? <LoadingStrip progress={progress} /> : null}
           {error ? (
             <View className="gap-2 p-3">
               <AppText>{error}</AppText>
               <MaterialButton
-                label={gt("Retry")}
+                label={gt`Retry`}
                 onPress={() => {
                   setError(null);
                   if (ready) webView.current?.reload();
@@ -219,11 +219,11 @@ function BrowserPage({
             <View className="flex-row items-center gap-2 p-3">
               <AppText className="flex-1">
                 {saving
-                  ? gt("Saving {name}…", { name: downloading })
-                  : gt("Downloading {name}…", { name: downloading })}
+                  ? gt`Saving ${{ name: downloading }}…`
+                  : gt`Downloading ${{ name: downloading }}…`}
               </AppText>
               <MaterialButton
-                label={gt("Cancel")}
+                label={gt`Cancel`}
                 tone="text"
                 disabled={saving}
                 onPress={() => {
@@ -278,14 +278,12 @@ function BrowserPage({
               }}
               onError={() => {
                 setProgress(0);
-                setError(gt("This page could not load. Check the connection and retry."));
+                setError(gt`This page could not load. Check the connection and retry.`);
               }}
               onHttpError={(event) => {
                 if (event.nativeEvent.statusCode >= 400)
                   setError(
-                    gt("The server returned HTTP {status}.", {
-                      status: event.nativeEvent.statusCode,
-                    }),
+                    gt`The server returned HTTP ${{ status: event.nativeEvent.statusCode }}.`,
                   );
               }}
               style={{ flex: 1, backgroundColor: "transparent" }}

@@ -138,7 +138,7 @@ export function AndroidWorkspaceNavigation(props: {
     >
       <NativeNavigation
         inboxCount={inboxCount}
-        inboxLabel={gt("Inbox")}
+        inboxLabel={gt`Inbox`}
         rail={rail}
         floating={floating}
         tabs={tabs}

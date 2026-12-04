@@ -26,7 +26,7 @@ export function ThreadInboxButton({
 }) {
   const gt = useGT();
   if (items.length === 0) return null;
-  const label = gt("Open inbox ({count})", { count: items.length });
+  const label = gt`Open inbox (${{ count: items.length }})`;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -95,7 +95,7 @@ export function ThreadInboxSection({ threadRef }: { threadRef: ScopedThreadRef }
   const items = useThreadInbox(threadRef);
   if (items.length === 0) return null;
   return (
-    <ThreadDetailsSection headingId="thread-details-inbox-heading" title={gt("Inbox")}>
+    <ThreadDetailsSection headingId="thread-details-inbox-heading" title={gt`Inbox`}>
       <ul className="m-0 list-none p-0">
         {items.map((item) => (
           <li key={`${threadRef.environmentId}:${item.id}`}>
@@ -110,7 +110,7 @@ export function ThreadInboxSection({ threadRef }: { threadRef: ScopedThreadRef }
                   </span>
                   <span className="flex min-w-0 gap-1 text-2xs font-normal leading-4 text-muted-foreground">
                     {item.urgent ? (
-                      <span className="shrink-0 text-destructive-foreground">{gt("Urgent")} ·</span>
+                      <span className="shrink-0 text-destructive-foreground">{gt`Urgent`} ·</span>
                     ) : null}
                     <span className="min-w-0 truncate">{item.agent}</span>
                     <span className="ms-auto shrink-0 tabular-nums">

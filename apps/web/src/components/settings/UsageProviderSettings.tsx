@@ -50,7 +50,7 @@ export function UsageProviderSettings({
               </Button>
               <Button size="xs" variant="outline" onClick={() => setAdding("relay")}>
                 <PlusIcon className="size-3" aria-hidden />
-                {gt("Add usage source")}
+                {gt`Add usage source`}
               </Button>
               <Button size="xs" variant="outline" onClick={() => setAdding("http")}>
                 <PlusIcon className="size-3" aria-hidden />

@@ -52,11 +52,11 @@ export function useQuestionOrigin(item: InboxItem) {
   const gt = useGT();
   if (item.thread === null) {
     const folder = item.workspace.split("/").findLast(Boolean);
-    return { project: null, title: folder || item.agent || gt("Thread not found") };
+    return { project: null, title: folder || item.agent || gt`Thread not found` };
   }
   return {
-    project: item.thread.projectTitle || gt("Other"),
-    title: item.thread.title || gt("Untitled thread"),
+    project: item.thread.projectTitle || gt`Other`,
+    title: item.thread.title || gt`Untitled thread`,
   };
 }
 
@@ -82,7 +82,7 @@ export function InboxSourceRow({
     <ListSection>
       <RowPressable
         accessibilityRole={thread ? "button" : undefined}
-        accessibilityLabel={thread ? `${gt("Open thread")}, ${origin.title}` : origin.title}
+        accessibilityLabel={thread ? `${gt`Open thread`}, ${origin.title}` : origin.title}
         disabled={thread === null}
         onPress={() => {
           if (thread === null) return;
@@ -151,7 +151,7 @@ export function InboxQuestionPanel({
                 item.urgent ? "text-danger-foreground" : "text-warning-foreground",
               )}
             >
-              {item.urgent ? gt("Urgent") : gt("Action required")}
+              {item.urgent ? gt`Urgent` : gt`Action required`}
             </Text>
             {item.agent ? (
               <Text textRole="label" className="text-foreground-muted">
@@ -175,7 +175,7 @@ export function InboxQuestionPanel({
       {item.urgent && item.urgentReason ? (
         <View className="rounded-xl border border-danger-border bg-danger px-3 py-2.5">
           <Text textRole="footnote" className="leading-5 text-danger-foreground">
-            {gt("Blocked because: {reason}", { reason: item.urgentReason })}
+            {gt`Blocked because: ${{ reason: item.urgentReason }}`}
           </Text>
         </View>
       ) : null}
@@ -231,10 +231,10 @@ function AskHumanAnswer({
     setError({
       message:
         failure instanceof Error && "code" in failure && failure.code === "already_processed"
-          ? gt("This question has already been handled.")
+          ? gt`This question has already been handled.`
           : action === "close"
-            ? gt("Could not close the question.")
-            : gt("Could not submit the answer."),
+            ? gt`Could not close the question.`
+            : gt`Could not submit the answer.`,
       ...(failure instanceof Error ? { description: failure.message } : {}),
     });
   };
@@ -269,7 +269,7 @@ function AskHumanAnswer({
                     textRole="caption"
                     className="rounded-full bg-subtle-strong px-2 py-0.5 text-foreground-muted"
                   >
-                    {gt("Recommended")}
+                    {gt`Recommended`}
                   </Text>
                 ) : null}
               </Pressable>
@@ -279,12 +279,12 @@ function AskHumanAnswer({
       ) : null}
       {item.recommend && !item.options.includes(item.recommend) ? (
         <Text textRole="footnote" className="text-foreground-muted">
-          {gt("Recommended: {value}", { value: item.recommend })}
+          {gt`Recommended: ${{ value: item.recommend }}`}
         </Text>
       ) : null}
       <TextInput
-        accessibilityLabel={gt("Write your answer")}
-        placeholder={gt("Write your answer")}
+        accessibilityLabel={gt`Write your answer`}
+        placeholder={gt`Write your answer`}
         value={text}
         onChangeText={setText}
         editable={!disabled}
@@ -292,7 +292,7 @@ function AskHumanAnswer({
         textAlignVertical="top"
       />
       <Button
-        label={gt("Answer")}
+        label={gt`Answer`}
         tone={text.trim() ? "primary" : "secondary"}
         fullWidth
         disabled={disabled || !text.trim()}
@@ -300,7 +300,7 @@ function AskHumanAnswer({
       />
       {canClose ? (
         <Button
-          label={gt("Close (no longer needed)")}
+          label={gt`Close (no longer needed)`}
           tone="text"
           fullWidth
           disabled={busy}
@@ -309,7 +309,7 @@ function AskHumanAnswer({
       ) : null}
       {!canAnswer ? (
         <Text textRole="footnote" className="text-foreground-muted">
-          {gt("You have read-only access to this environment.")}
+          {gt`You have read-only access to this environment.`}
         </Text>
       ) : null}
       {error ? (

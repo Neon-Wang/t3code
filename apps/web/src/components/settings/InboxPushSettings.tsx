@@ -76,7 +76,7 @@ function InboxPushForm({
   const devices = AsyncResult.getOrElse(result, () => null)?.pushDevices ?? [];
 
   return (
-    <SettingsSection title={gt("Inbox push")}>
+    <SettingsSection title={gt`Inbox push`}>
       <form
         className="grid gap-4 p-4"
         onSubmit={(event) => {
@@ -100,19 +100,19 @@ function InboxPushForm({
         }}
       >
         <SettingsRow
-          title={gt("Enable inbox push")}
-          description={gt("Receive pending questions on Android when the app is closed.")}
+          title={gt`Enable inbox push`}
+          description={gt`Receive pending questions on Android when the app is closed.`}
           control={
             <Switch
               checked={enabled}
               onCheckedChange={setEnabled}
               disabled={!canWrite || saving}
-              aria-label={gt("Enable inbox push")}
+              aria-label={gt`Enable inbox push`}
             />
           }
         />
         <div className="grid gap-1.5">
-          <Label htmlFor="inbox-push-url">{gt("Worker URL")}</Label>
+          <Label htmlFor="inbox-push-url">{gt`Worker URL`}</Label>
           <Input
             id="inbox-push-url"
             type="url"
@@ -122,7 +122,7 @@ function InboxPushForm({
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="inbox-push-secret">{gt("Relay secret")}</Label>
+          <Label htmlFor="inbox-push-secret">{gt`Relay secret`}</Label>
           <SecretSourceInput
             id="inbox-push-secret"
             value={secret}
@@ -133,20 +133,20 @@ function InboxPushForm({
             disabled={!canWrite || saving}
           />
         </div>
-        {failed ? <p role="alert">{gt("Could not save push settings.")}</p> : null}
-        {saved ? <p role="status">{gt("Saved.")}</p> : null}
+        {failed ? <p role="alert">{gt`Could not save push settings.`}</p> : null}
+        {saved ? <p role="status">{gt`Saved.`}</p> : null}
         <div>
           <Button type="submit" disabled={!canWrite || saving || !secretValid || !urlValid}>
-            {saving ? gt("Saving…") : gt("Save")}
+            {saving ? gt`Saving…` : gt`Save`}
           </Button>
         </div>
       </form>
       {result._tag === "Failure" ? (
-        <SettingsRow title={gt("Could not load push devices.")} />
+        <SettingsRow title={gt`Could not load push devices.`} />
       ) : result._tag === "Initial" ? (
-        <SettingsRow title={gt("Loading inbox…")} />
+        <SettingsRow title={gt`Loading inbox…`} />
       ) : devices.length === 0 ? (
-        <SettingsRow title={gt("No registered push devices.")} />
+        <SettingsRow title={gt`No registered push devices.`} />
       ) : (
         devices.map((device) => (
           <SettingsRow
@@ -164,7 +164,7 @@ function InboxPushForm({
                   setRemoving(null);
                 }}
               >
-                {gt("Remove")}
+                {gt`Remove`}
               </Button>
             }
           />

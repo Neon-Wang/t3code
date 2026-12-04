@@ -72,21 +72,20 @@ export function ThreadDetailsCost({
   const childCost = children.reduce((sum, child) => sum + child.costUsd, 0);
   if (!allowed) return null;
 
-  const costLabel = root && !root.hasPrice ? gt("Unpriced") : formatUsd(root?.costUsd ?? 0, locale);
-  const tokensLabel = gt("{count} tokens", { count: formatTokens(root?.tokens ?? 0) });
+  const costLabel = root && !root.hasPrice ? gt`Unpriced` : formatUsd(root?.costUsd ?? 0, locale);
+  const tokensLabel = gt`${{ count: formatTokens(root?.tokens ?? 0) }} tokens`;
   const trailingLabel =
-    usage.error ??
-    (!usage.data ? gt("Loading…") : !rows ? gt("Server version too old") : costLabel);
+    usage.error ?? (!usage.data ? gt`Loading…` : !rows ? gt`Server version too old` : costLabel);
   const ready = Boolean(usage.data && rows);
   const childCostLabel = children.some((child) => child.hasPrice)
     ? formatUsd(childCost, locale)
-    : gt("Unpriced");
+    : gt`Unpriced`;
 
   const controlContent = (
     <>
       <CoinsIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
       <span className={cn(THREAD_DETAILS_PANEL_LABEL_CLASS, "min-w-0 flex-1 truncate")}>
-        {gt("Thread spending")}
+        {gt`Thread spending`}
       </span>
       <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
         {trailingLabel}
@@ -99,7 +98,7 @@ export function ThreadDetailsCost({
 
   return (
     <ThreadDetailsSection
-      title={gt("Thread spending")}
+      title={gt`Thread spending`}
       headingId="thread-details-spending"
       showHeading={false}
     >
@@ -111,17 +110,14 @@ export function ThreadDetailsCost({
           <PopoverPopup side="left" align="start" sideOffset={16} width="md" padding="none">
             <div className="flex max-h-[min(32rem,var(--available-height))] flex-col">
               <div className="border-b border-border/60 px-4 pt-3.5 pb-3">
-                <div className="text-xs text-muted-foreground">{gt("Thread spending")}</div>
+                <div className="text-xs text-muted-foreground">{gt`Thread spending`}</div>
                 <div className="mt-0.5 flex items-baseline justify-between gap-3">
                   <span className="text-xl font-semibold tabular-nums">{costLabel}</span>
                   <span className="text-xs tabular-nums text-muted-foreground">{tokensLabel}</span>
                 </div>
                 {children.length > 0 ? (
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {gt("Self {self} · Subagents {subagents}", {
-                      self: formatUsd(Math.max(0, (root?.costUsd ?? 0) - childCost), locale),
-                      subagents: childCostLabel,
-                    })}
+                    {gt`Self ${{ self: formatUsd(Math.max(0, (root?.costUsd ?? 0) - childCost), locale) }} · Subagents ${{ subagents: childCostLabel }}`}
                   </div>
                 ) : null}
               </div>
@@ -132,7 +128,7 @@ export function ThreadDetailsCost({
               ) : null}
               <div className="border-t border-border/60 px-4 py-2.5">
                 <Link to="/usage" className="text-xs text-muted-foreground hover:text-foreground">
-                  {gt("Open usage")}
+                  {gt`Open usage`}
                 </Link>
               </div>
             </div>

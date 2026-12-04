@@ -1622,7 +1622,7 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:hide-thread",
       searchTerms: ["hide", "thread"],
-      title: gt("Hide current thread"),
+      title: gt`Hide current thread`,
       icon: <EyeOffIcon className={ITEM_ICON_CLASS} />,
       run: async () => hideItems("thread", [activeThread]),
     });

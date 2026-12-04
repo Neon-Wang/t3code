@@ -154,17 +154,15 @@ function useCostGroupLabel() {
   return (row: UsageCostGroup) => {
     switch (row.kind) {
       case "outside":
-        return gt("Outside T3");
+        return gt`Outside T3`;
       case "unsupported":
-        return gt("Unmatched {provider} usage", {
-          provider: PROVIDER_PRESENTATION[row.label as UsageProviderKind]?.label ?? row.label,
-        });
+        return gt`Unmatched ${{ provider: PROVIDER_PRESENTATION[row.label as UsageProviderKind]?.label ?? row.label }} usage`;
       case "deleted":
-        return gt("Deleted thread");
+        return gt`Deleted thread`;
       default:
         // Subagent rows carry the provider's agent id, which is long and opaque.
         return !row.threadId && /^[0-9a-f-]{16,}$/i.test(row.label)
-          ? gt("Subagent {id}", { id: row.label.slice(0, 8) })
+          ? gt`Subagent ${{ id: row.label.slice(0, 8) }}`
           : row.label;
     }
   };
@@ -185,10 +183,7 @@ function useSplitLabel() {
   return (row: UsageCostGroup, children: readonly UsageCostGroup[]) => {
     if (children.length === 0) return null;
     const delegated = children.reduce((sum, child) => sum + child.costUsd, 0);
-    return gt("Self {self} · Subagents {subagents}", {
-      self: formatUsd(Math.max(0, row.costUsd - delegated), locale),
-      subagents: formatUsd(delegated, locale),
-    });
+    return gt`Self ${{ self: formatUsd(Math.max(0, row.costUsd - delegated), locale) }} · Subagents ${{ subagents: formatUsd(delegated, locale) }}`;
   };
 }
 
@@ -306,7 +301,7 @@ function TreeRows({
           <td />
           <td colSpan={4} className="py-2" style={{ paddingInlineStart: `${depth * 1.25}rem` }}>
             <InlineButton onClick={() => setLimit(limit + PAGE_SIZE)}>
-              {gt("Show {count} more", { count: Math.min(PAGE_SIZE, ranked.length - limit) })}
+              {gt`Show ${{ count: Math.min(PAGE_SIZE, ranked.length - limit) }} more`}
             </InlineButton>
           </td>
         </tr>
@@ -382,7 +377,7 @@ function TreeRow({
           </div>
         </td>
         <td className={cn("py-2.5 pl-6", nested ? "text-foreground/80" : "text-foreground")}>
-          {row.hasPrice ? formatUsd(row.costUsd, locale) : gt("Unpriced")}
+          {row.hasPrice ? formatUsd(row.costUsd, locale) : gt`Unpriced`}
         </td>
         <td className="hidden py-2.5 pl-6 sm:table-cell">
           {total > 0 ? formatPercent(value / total) : ""}
@@ -414,7 +409,7 @@ function PanelGroups({
       {ranked.length > limit ? (
         <li className="px-2 py-1" style={{ paddingInlineStart: `${depth * 0.875 + 1.75}rem` }}>
           <InlineButton onClick={() => setLimit(limit + PAGE_SIZE)}>
-            {gt("Show {count} more", { count: Math.min(PAGE_SIZE, ranked.length - limit) })}
+            {gt`Show ${{ count: Math.min(PAGE_SIZE, ranked.length - limit) }} more`}
           </InlineButton>
         </li>
       ) : null}
@@ -458,7 +453,7 @@ function PanelRow({
           )}
           <CostGroupName row={row} label={label} className="flex-1 text-foreground/90" />
           <span className="shrink-0 tabular-nums text-foreground">
-            {row.hasPrice ? formatUsd(row.costUsd, locale) : gt("Unpriced")}
+            {row.hasPrice ? formatUsd(row.costUsd, locale) : gt`Unpriced`}
           </span>
         </div>
         <div className="flex items-center gap-2 ps-5.5">
@@ -475,7 +470,7 @@ function PanelRow({
             )}
           </div>
           <span className="mt-1 shrink-0 text-2xs tabular-nums text-muted-foreground">
-            {gt("{count} tokens", { count: formatTokens(row.tokens) })}
+            {gt`${{ count: formatTokens(row.tokens) }} tokens`}
           </span>
         </div>
       </div>

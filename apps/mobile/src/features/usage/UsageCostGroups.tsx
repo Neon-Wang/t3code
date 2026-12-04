@@ -16,7 +16,7 @@ export function UsageCostGroups({ groups }: { groups: ReadonlyMap<string, UsageC
         .map((row) => (
           <CostRow key={row.key} row={row} />
         ))}
-      {groups.size > limit && <Text onPress={() => setLimit(limit + 30)}>{gt("Show more")}</Text>}
+      {groups.size > limit && <Text onPress={() => setLimit(limit + 30)}>{gt`Show more`}</Text>}
     </View>
   );
 }
@@ -27,13 +27,13 @@ function CostRow({ row }: { row: UsageCostGroup }) {
   const [expanded, setExpanded] = useState(false);
   const label =
     row.kind === "outside"
-      ? gt("Outside T3")
+      ? gt`Outside T3`
       : row.kind === "unsupported"
-        ? gt("Cannot match thread: {provider}", { provider: row.label })
+        ? gt`Cannot match thread: ${{ provider: row.label }}`
         : row.kind === "deleted"
-          ? gt("Deleted thread")
+          ? gt`Deleted thread`
           : row.kind === "main"
-            ? gt("Main agent")
+            ? gt`Main agent`
             : row.label;
   return (
     <View>
@@ -69,8 +69,8 @@ function CostRow({ row }: { row: UsageCostGroup }) {
         <Text>
           {row.hasPrice
             ? formatUsd(row.costUsd, locale)
-            : gt("Unpriced", { $context: "model with no known price" })}{" "}
-          · {gt("{count} tokens", { count: formatTokens(row.tokens) })}
+            : gt({ context: "model with no known price" })`Unpriced`}{" "}
+          · {gt`${{ count: formatTokens(row.tokens) }} tokens`}
         </Text>
       </View>
       {expanded && (

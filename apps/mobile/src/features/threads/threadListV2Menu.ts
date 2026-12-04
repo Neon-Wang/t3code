@@ -1,7 +1,7 @@
 import type { MenuAction } from "@react-native-menu/menu";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { ThreadColor } from "@t3tools/contracts";
-import { msg } from "gt-react-native";
+import { msg, type Msg } from "gt-react-native";
 import type { MessageResolver } from "../../i18n/messages";
 import { threadColors } from "./thread-colors";
 import { getThreadListV2NewBranchMenuTitle } from "./thread-list-v2-row-appearance";
@@ -11,49 +11,51 @@ import {
   type resolveThreadListV2SnoozePresets,
 } from "./threadListV2";
 
-const CARD_MENU_ACTIONS: MenuAction[] = [
-  { id: "settle", title: msg("Settle", { $context: "verb, thread action" }), image: "checkmark" },
+type UnresolvedMenuAction = Omit<MenuAction, "title"> & { readonly title: string | Msg };
+
+const CARD_MENU_ACTIONS: UnresolvedMenuAction[] = [
+  { id: "settle", title: msg({ context: "verb, thread action" })`Settle`, image: "checkmark" },
   {
     id: "delete",
-    title: msg("Delete", { $context: "verb, thread action" }),
+    title: msg({ context: "verb, thread action" })`Delete`,
     image: "trash",
     attributes: { destructive: true },
   },
 ];
 
-const SLIM_MENU_ACTIONS: MenuAction[] = [
+const SLIM_MENU_ACTIONS: UnresolvedMenuAction[] = [
   {
     id: "unsettle",
-    title: msg("Un-settle", { $context: "verb, thread action" }),
+    title: msg({ context: "verb, thread action" })`Un-settle`,
     image: "arrow.uturn.backward",
   },
   {
     id: "delete",
-    title: msg("Delete", { $context: "verb, thread action" }),
+    title: msg({ context: "verb, thread action" })`Delete`,
     image: "trash",
     attributes: { destructive: true },
   },
 ];
 
-const SNOOZED_MENU_ACTIONS: MenuAction[] = [
+const SNOOZED_MENU_ACTIONS: UnresolvedMenuAction[] = [
   { id: "unsnooze", title: msg("Wake thread"), image: "clock" },
   {
     id: "delete",
-    title: msg("Delete", { $context: "verb, thread action" }),
+    title: msg({ context: "verb, thread action" })`Delete`,
     image: "trash",
     attributes: { destructive: true },
   },
 ];
 
-const LEGACY_MENU_ACTIONS: MenuAction[] = [
+const LEGACY_MENU_ACTIONS: UnresolvedMenuAction[] = [
   {
     id: "archive",
-    title: msg("Archive", { $context: "verb, thread action" }),
+    title: msg({ context: "verb, thread action" })`Archive`,
     image: "archivebox",
   },
   {
     id: "delete",
-    title: msg("Delete", { $context: "verb, thread action" }),
+    title: msg({ context: "verb, thread action" })`Delete`,
     image: "trash",
     attributes: { destructive: true },
   },
@@ -71,6 +73,8 @@ const colorLabels = {
 } satisfies Record<ThreadColor, string>;
 
 export interface ThreadListV2MenuInput {
+  readonly canMoveWorkspace: boolean;
+  readonly canContinueElsewhere: boolean;
   readonly canShareWithGuest: boolean;
   readonly m: MessageResolver;
   readonly nested: boolean;
@@ -106,7 +110,7 @@ export function buildThreadListV2SnoozeMenu(
       title: preset.label,
       subtitle: preset.whenLabel,
     })),
-    { id: "snooze:custom", title: m(msg("Custom…", { $context: "custom snooze time" })) },
+    { id: "snooze:custom", title: m(msg({ context: "custom snooze time" })`Custom…`) },
   ];
 }
 
@@ -145,10 +149,10 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
         thread.pinnedAt != null
           ? {
               id: "unpin",
-              title: m(msg("Unpin", { $context: "verb, thread action" })),
+              title: m(msg({ context: "verb, thread action" })`Unpin`),
               image: "pin.slash",
             }
-          : { id: "pin", title: m(msg("Pin", { $context: "verb, thread action" })), image: "pin" },
+          : { id: "pin", title: m(msg({ context: "verb, thread action" })`Pin`), image: "pin" },
       ]
     : [];
   const autoSettleMenuItems = props.autoSettleOptOutSupported
@@ -165,7 +169,7 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
             },
             {
               id: "auto-settle:disabled",
-              title: m(msg("Never", { $context: "never auto-settle this thread" })),
+              title: m(msg({ context: "never auto-settle this thread" })`Never`),
               state: thread.autoSettleDisabledAt == null ? "off" : "on",
             },
           ],
@@ -175,7 +179,7 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
   const titleMenuItems = [
     {
       id: "rename",
-      title: m(msg("Rename", { $context: "verb, thread action" })),
+      title: m(msg({ context: "verb, thread action" })`Rename`),
       image: "square.and.pencil",
     },
     ...buildThreadTitleRegenerationMenuItems(
@@ -200,7 +204,10 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
       : []),
   ];
 
-  const localized = (action: MenuAction): MenuAction => ({ ...action, title: m(action.title) });
+  const localized = (action: UnresolvedMenuAction): MenuAction => ({
+    ...action,
+    title: m(action.title),
+  });
   const direct: MenuAction[] = [
     ...(supportsColors
       ? [
@@ -238,6 +245,26 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
     { id: "copy-thread-id", title: m(msg("Copy thread ID")), image: "doc.on.doc" },
     ...(canShareWithGuest
       ? [{ id: "share-guest", title: m(msg("Share with guest")), image: "person.badge.plus" }]
+      : []),
+    ...(props.canMoveWorkspace
+      ? [
+          {
+            id: "move-workspace",
+            title: m(msg("Move to project…")),
+            image: "folder",
+            attributes: { disabled: !props.canArchive },
+          },
+        ]
+      : []),
+    ...(props.canContinueElsewhere
+      ? [
+          {
+            id: "continue-elsewhere",
+            title: m(msg("Continue on another machine")),
+            image: "arrow.up.right",
+            attributes: { disabled: !props.canArchive },
+          },
+        ]
       : []),
   ];
   if (props.snoozed) {
@@ -298,7 +325,7 @@ export function buildThreadListV2Menu(props: ThreadListV2MenuInput): MenuAction[
           ? [
               {
                 id: "snooze",
-                title: m(msg("Snooze", { $context: "verb, thread action" })),
+                title: m(msg({ context: "verb, thread action" })`Snooze`),
                 image: "clock",
                 subactions: snoozePresetActions,
               },

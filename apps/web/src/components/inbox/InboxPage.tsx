@@ -45,17 +45,17 @@ export function InboxPage() {
   };
 
   return (
-    <AppRouteModal label={gt("Inbox")}>
+    <AppRouteModal label={gt`Inbox`}>
       <div className="relative flex min-h-0 flex-1">
         <nav
-          aria-label={gt("Inbox")}
+          aria-label={gt`Inbox`}
           className={cn(
             "flex w-80 shrink-0 flex-col border-e bg-sidebar text-sidebar-foreground max-md:w-full max-md:border-e-0",
             showDetail && current && "max-md:hidden",
           )}
         >
           <header className="flex h-12 shrink-0 items-center gap-2 border-b ps-4 pe-2">
-            <h1 className="text-sm font-medium">{gt("Inbox")}</h1>
+            <h1 className="text-sm font-medium">{gt`Inbox`}</h1>
             {questions.length > 0 ? (
               <span className="text-xs text-muted-foreground tabular-nums">{questions.length}</span>
             ) : null}
@@ -67,7 +67,7 @@ export function InboxPage() {
             <div className="flex flex-col gap-px p-2" onKeyDown={onListKeyDown}>
               {environments.length === 0 ? (
                 <p className="px-2 py-6 text-center text-xs text-sidebar-muted-foreground">
-                  {gt("Connect an environment to see pending questions.")}
+                  {gt`Connect an environment to see pending questions.`}
                 </p>
               ) : null}
               {rows.map((row) => {
@@ -75,7 +75,7 @@ export function InboxPage() {
                   case "urgent-header":
                     return (
                       <ListHeading key={row.key} className="text-destructive-foreground">
-                        {gt("Urgent")}
+                        {gt`Urgent`}
                       </ListHeading>
                     );
                   case "environment":
@@ -88,7 +88,7 @@ export function InboxPage() {
                     );
                   case "project":
                     return showProjectHeadings ? (
-                      <ListHeading key={row.key}>{row.title || gt("Other")}</ListHeading>
+                      <ListHeading key={row.key}>{row.title || gt`Other`}</ListHeading>
                     ) : null;
                   case "thread":
                     // Rows name their thread on their second line.
@@ -122,7 +122,7 @@ export function InboxPage() {
               variant="ghost"
               size="icon-sm"
               className="md:hidden"
-              aria-label={gt("Back")}
+              aria-label={gt`Back`}
               onClick={() => setShowDetail(false)}
             >
               <ChevronLeftIcon />
@@ -143,7 +143,7 @@ export function InboxPage() {
                     />
                   }
                 >
-                  {gt("Open thread")}
+                  {gt`Open thread`}
                 </Button>
               ) : null}
               <AppRouteModalClose />
@@ -161,7 +161,7 @@ export function InboxPage() {
             ) : (
               <div className="flex flex-col items-center gap-2 py-24 text-center text-sm text-muted-foreground">
                 <InboxIcon aria-hidden className="size-6 text-muted-foreground/60" />
-                {loading ? gt("Loading inbox…") : gt("No pending questions.")}
+                {loading ? gt`Loading inbox…` : gt`No pending questions.`}
               </div>
             )}
           </ScrollArea>
@@ -193,11 +193,11 @@ function EnvironmentHeading({
 }) {
   const gt = useGT();
   const status = environment.failed
-    ? gt("Could not load this environment’s inbox.")
+    ? gt`Could not load this environment’s inbox.`
     : environment.pending && environment.snapshot === null
-      ? gt("Loading inbox…")
+      ? gt`Loading inbox…`
       : environment.snapshot?.askHumanAvailable === false
-        ? gt("ask-human is unavailable in this environment.")
+        ? gt`ask-human is unavailable in this environment.`
         : null;
   if (!showLabel && status === null) return null;
   return (
@@ -225,11 +225,11 @@ function useQuestionOrigin(row: QuestionRow) {
   const thread = row.item.thread;
   if (thread === null) {
     const folder = row.item.workspace.split("/").findLast(Boolean);
-    return { project: null, title: folder || row.item.agent || gt("Thread not found") };
+    return { project: null, title: folder || row.item.agent || gt`Thread not found` };
   }
   return {
-    project: thread.projectTitle || gt("Other"),
-    title: thread.title || gt("Untitled thread"),
+    project: thread.projectTitle || gt`Other`,
+    title: thread.title || gt`Untitled thread`,
   };
 }
 

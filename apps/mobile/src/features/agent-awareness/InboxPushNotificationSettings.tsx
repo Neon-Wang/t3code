@@ -25,11 +25,11 @@ function AndroidInboxPushSettings() {
   const gt = useGT();
   const granted = useAtomValue(permissionAtom);
   return (
-    <SettingsSection title={gt("Inbox push")}>
+    <SettingsSection title={gt`Inbox push`}>
       <SettingsSwitchRow
         icon="bell.badge"
-        label={gt("Enable inbox push")}
-        subtitle={gt("Receive pending questions on Android when the app is closed.")}
+        label={gt`Enable inbox push`}
+        subtitle={gt`Receive pending questions on Android when the app is closed.`}
         value={granted}
         onValueChange={async (enabled) => {
           try {

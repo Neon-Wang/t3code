@@ -105,7 +105,7 @@ export function SidebarWaitingDetails(props: {
           className="size-3"
         />
         <div className="min-w-0 truncate text-foreground/75">
-          {gt("Waiting on {title}", { title: item.title })}
+          {gt`Waiting on ${{ title: item.title }}`}
           {entry ? <span className="text-muted-foreground"> · {entry.displayName}</span> : null}
         </div>
       </div>
@@ -138,10 +138,10 @@ export function SidebarSubagentLine(props: {
         <BotIcon aria-hidden className={cn("size-3", agents.length === 0 && "opacity-50")} />
       </span>
       {agents.length === 0 ? (
-        <span className="min-w-0 flex-1 truncate opacity-60">{gt("No subagents running")}</span>
+        <span className="min-w-0 flex-1 truncate opacity-60">{gt`No subagents running`}</span>
       ) : (
         <>
-          <span className="min-w-0 shrink truncate">{gt("Subagents running")}</span>
+          <span className="min-w-0 shrink truncate">{gt`Subagents running`}</span>
           {/* Icons come first: the label truncates before any icon is dropped. */}
           <span
             aria-label={agents.map((item) => item.title).join(", ")}

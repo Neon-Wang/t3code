@@ -95,10 +95,10 @@ export function InboxQuestionPanel({
       type: "error",
       title:
         error instanceof Error && "code" in error && error.code === "already_processed"
-          ? gt("This question has already been handled.")
+          ? gt`This question has already been handled.`
           : action === "close"
-            ? gt("Could not close the question.")
-            : gt("Could not submit the answer."),
+            ? gt`Could not close the question.`
+            : gt`Could not submit the answer.`,
       description: error instanceof Error ? error.message : undefined,
     });
   };
@@ -121,7 +121,7 @@ export function InboxQuestionPanel({
                 item.urgent ? "text-destructive-foreground" : "text-warning-foreground",
               )}
             >
-              {item.urgent ? gt("Urgent") : gt("Action required")}
+              {item.urgent ? gt`Urgent` : gt`Action required`}
             </span>
             {item.agent ? <span aria-hidden>·</span> : null}
           </>
@@ -140,7 +140,7 @@ export function InboxQuestionPanel({
 
       {item.urgent && item.urgentReason ? (
         <p className="rounded-lg bg-destructive/8 px-2.5 py-1.5 text-xs text-destructive-foreground">
-          {gt("Blocked because: {reason}", { reason: item.urgentReason })}
+          {gt`Blocked because: ${{ reason: item.urgentReason }}`}
         </p>
       ) : null}
 
@@ -177,7 +177,7 @@ export function InboxQuestionPanel({
                   <span className="text-sm">{option}</span>
                   {option === item.recommend ? (
                     <span className="shrink-0 text-2xs text-muted-foreground">
-                      {gt("Recommended")}
+                      {gt`Recommended`}
                     </span>
                   ) : null}
                 </span>
@@ -189,7 +189,7 @@ export function InboxQuestionPanel({
 
       {item.recommend && !item.options.includes(item.recommend) ? (
         <p className="text-xs text-muted-foreground">
-          {gt("Recommended: {value}", { value: item.recommend })}
+          {gt`Recommended: ${{ value: item.recommend }}`}
         </p>
       ) : null}
 
@@ -203,8 +203,8 @@ export function InboxQuestionPanel({
           <Textarea
             unstyled
             rows={2}
-            aria-label={gt("Write your answer")}
-            placeholder={gt("Write your answer")}
+            aria-label={gt`Write your answer`}
+            placeholder={gt`Write your answer`}
             value={text}
             disabled={disabled}
             onChange={(event) => setText(event.target.value)}
@@ -223,16 +223,16 @@ export function InboxQuestionPanel({
                 disabled={busy}
                 onClick={() => void run("close", "")}
               >
-                {gt("Close (no longer needed)")}
+                {gt`Close (no longer needed)`}
               </Button>
             ) : null}
             {!canAnswer ? (
               <span className="text-xs text-muted-foreground">
-                {gt("You have read-only access to this environment.")}
+                {gt`You have read-only access to this environment.`}
               </span>
             ) : null}
             <Button type="submit" size="xs" className="ms-auto" disabled={disabled || !text.trim()}>
-              {gt("Answer")}
+              {gt`Answer`}
             </Button>
           </InputGroupAddon>
         </InputGroup>

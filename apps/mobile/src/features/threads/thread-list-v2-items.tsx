@@ -91,6 +91,7 @@ import { useSwipeRowDormant } from "../home/swipe-row-activation";
 import { ThreadSwipeable } from "../home/thread-swipe-actions";
 import { buildThreadListV2Menu, buildThreadListV2SnoozeMenu } from "./threadListV2Menu";
 import { canTurnThreadIntoProject, turnThreadIntoProject } from "./turnThreadIntoProject";
+import { useCanMoveThreadWorkspace } from "./useThreadWorkspace";
 import { threadCanArchive } from "../home/threadArchive";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import {
@@ -324,54 +325,6 @@ export function ThreadRowStatus(props: {
 /** A menu action as a table holds it: its `title` is a `msg()` message until the menu opens. */
 type UnresolvedMenuAction = Omit<MenuAction, "title"> & { readonly title: string | Msg };
 
-const CARD_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  { id: "settle", title: msg({ context: "verb, thread action" })`Settle`, image: "checkmark" },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
-
-const SLIM_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  {
-    id: "unsettle",
-    title: msg({ context: "verb, thread action" })`Un-settle`,
-    image: "arrow.uturn.backward",
-  },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
-
-const SNOOZED_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  { id: "unsnooze", title: msg("Wake thread"), image: "clock" },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
-
-const LEGACY_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  {
-    id: "archive",
-    title: msg({ context: "verb, thread action" })`Archive`,
-    image: "archivebox",
-  },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
-
 function ThreadListV2Section(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
@@ -477,8 +430,8 @@ const SHELF_COPY = {
           other: part`${{ count }} working threads`,
         },
       )}`,
-    collapse: msg("Collapses the working threads."),
-    expand: msg("Expands the working threads."),
+    collapse: msg`Collapses the working threads.`,
+    expand: msg`Expands the working threads.`,
   },
   snoozed: {
     label: msg({ context: "thread list section" })`Snoozed`,
@@ -490,8 +443,8 @@ const SHELF_COPY = {
           other: part`${{ count }} snoozed threads`,
         },
       )}`,
-    collapse: msg("Collapses the snoozed threads."),
-    expand: msg("Expands the snoozed threads."),
+    collapse: msg`Collapses the snoozed threads.`,
+    expand: msg`Expands the snoozed threads.`,
   },
   settled: {
     label: msg({ context: "thread list section" })`Settled`,
@@ -503,8 +456,8 @@ const SHELF_COPY = {
           other: part`${{ count }} settled threads`,
         },
       )}`,
-    collapse: msg("Collapses the settled threads."),
-    expand: msg("Expands the settled threads."),
+    collapse: msg`Collapses the settled threads.`,
+    expand: msg`Expands the settled threads.`,
   },
 } as const;
 
@@ -723,7 +676,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
           )}
           numberOfLines={1}
         >
-          {props.project?.title ?? gt("No project")}
+          {props.project?.title ?? gt`No project`}
         </Text>
         <View className="flex-row items-center gap-1" style={{ maxWidth: "55%" }}>
           {isDraft ? (
@@ -802,7 +755,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
           )}
           numberOfLines={1}
         >
-          {branch || gt("No branch")}
+          {branch || gt`No branch`}
         </Text>
       </View>
       <View className="mt-1 flex-row items-center gap-2" style={{ height: metadataLineHeight }}>
@@ -1028,9 +981,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const inboxItems = useThreadInbox({ environmentId: thread.environmentId, threadId: thread.id });
   const [inboxOpen, setInboxOpen] = useState(false);
-  const inboxLabel = inboxItems.length
-    ? gt("Open inbox ({count})", { count: inboxItems.length })
-    : null;
+  const inboxLabel = inboxItems.length ? gt`Open inbox (${{ count: inboxItems.length }})` : null;
   const inboxUrgent = inboxItems.some((item) => item.urgent);
   const statusThread = inboxItems.length ? { ...thread, hasOpenQuestions: true } : thread;
   const rawStatus = resolveThreadListV2Status(statusThread);
@@ -1051,10 +1002,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   // Subagents have their own line; the status icons show only the other work the thread holds for.
   const leadWaitingItems = waitingItems.filter((item) => item.kind !== "agent");
   const showsWoke = status === "ready" && props.wokeAt !== null;
-  const statusEntry = threadRowStatusLabel(waitsOnSubagents ? "working" : status, {
-    goalActive: thread.goal?.status === "active",
-    unread: isUnread,
-  });
+  const statusEntry = waitsOnSubagents
+    ? { ...STATUS_LABEL_BY_STATUS.working!, label: msg({ context: "thread status" })`Working` }
+    : threadRowStatusLabel(status, {
+        goalActive: thread.goal?.status === "active",
+        unread: isUnread,
+      });
   const statusLabel = statusEntry && {
     ...statusEntry,
     label: statusEntry.label === null ? null : m(statusEntry.label),
@@ -1079,9 +1032,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         (statusLabel.label ??
           (status === "waiting"
             ? waitingItems.length
-              ? waitingItems.map(({ title }) => gt("Waiting on {title}", { title })).join(", ")
+              ? waitingItems.map(({ title }) => gt`Waiting on ${{ title }}`).join(", ")
               : gt({ context: "thread status" })`Waiting`
-            : gt({ context: "thread status" })`Working`),
+            : gt({ context: "thread status" })`Working`)),
       timeLabel,
       snoozeWakeLabel: snoozedRow && !pendingSync ? snoozeWakeLabelText : undefined,
       providerNameLabel,
@@ -1216,6 +1169,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         thread,
         color,
         canShareWithGuest,
+        canMoveWorkspace,
+        canContinueElsewhere,
         supportsColors,
         variant,
         snoozed: snoozedRow,
@@ -1236,6 +1191,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       m,
       thread,
       color,
+      canMoveWorkspace,
+      canContinueElsewhere,
       canShareWithGuest,
       supportsColors,
       variant,
@@ -1261,7 +1218,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           environmentId: thread.environmentId,
           input: { threadId: thread.id, color: next },
         }).then((result) => {
-          if (result._tag === "Failure") Dialog.alert(gt("Could not change thread color"));
+          if (result._tag === "Failure") Dialog.alert(gt`Could not change thread color`);
         });
         return;
       }
@@ -1485,7 +1442,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const showsError =
     (rawStatus === "failed" || rawStatus === "limited") && Boolean(thread.runtime?.lastError);
   const { titleLineHeight, projectIconSize, machineIconSize } = metrics;
-  const cardContent = isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT) ? (
+  const titleTextInset = props.project ? projectIconSize + 8 : 0;
+  const defaultCard = useMemo(
+    () => isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT),
+    [rowLayout],
+  );
+  const cardContent = defaultCard ? (
     <>
       <View className="flex-row items-start gap-2">
         {props.project ? (
@@ -1509,7 +1471,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           )}
           numberOfLines={1}
         >
-          {props.project?.title ?? gt("No project")}
+          {props.project?.title ?? gt`No project`}
         </Text>
         <View className="flex-row items-center gap-1.5" style={{ minHeight: titleLineHeight }}>
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
@@ -1563,7 +1525,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             <Pressable
               className="-m-2.5 flex-row items-center gap-1 p-2.5"
               accessibilityRole="button"
-              accessibilityLabel={gt("Dismiss Woke notification")}
+              accessibilityLabel={gt`Dismiss Woke notification`}
               onPress={handleAcknowledgeWoke}
               onLongPress={() => undefined}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
@@ -1585,7 +1547,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
                     : "text-warning-foreground",
                 )}
               >
-                {gt("Woke", { $context: "thread came back from snooze" })}
+                {gt({ context: "thread came back from snooze" })`Woke`}
               </Text>
             </Pressable>
           ) : statusLabel ? (
@@ -1720,16 +1682,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             isRegeneratingTitle && "opacity-55",
           )}
           numberOfLines={1}
-          onTextLayout={
-            Platform.OS === "android"
-              ? ({ nativeEvent }) => {
-                  const firstLine = nativeEvent.lines[0];
-                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {
-                    setTitleLineHeight(firstLine.height);
-                  }
-                }
-              : undefined
-          }
+          onTextLayout={metrics.onTitleTextLayout}
         >
           {thread.title}
         </Text>
@@ -1744,28 +1697,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           />
         </View>
       ) : null}
-      <View className="mt-1 flex-row items-center gap-2">
-        <SymbolView
-          name="arrow.branch"
-          size={machineIconSize}
-          tintColorClassName={
-            selected
-              ? selectedThreadRowColors.mutedIconTintClassName
-              : rowAppearance.tertiaryIconTintClassName
-          }
-        />
-        <Text
-          numberOfLines={1}
-          className={cn(
-            "flex-1 text-xs",
-            selected
-              ? selectedThreadRowColors.mutedForegroundClassName
-              : rowAppearance.tertiaryForegroundClassName,
-          )}
-        >
-          {thread.branch ?? gt("No branch")}
-        </Text>
-      </View>
       <View className="mt-1 flex-row items-center gap-2">
         <SymbolView
           name="person.2"
@@ -1786,7 +1717,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
               : rowAppearance.tertiaryForegroundClassName,
           )}
         >
-          {runningAgents.length > 0 ? gt("Subagents running") : gt("No subagents running")}
+          {runningAgents.length > 0 ? gt`Subagents running` : gt`No subagents running`}
         </Text>
         {runningAgents.length > 0 ? (
           <View
@@ -1818,6 +1749,28 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             })}
           </View>
         ) : null}
+      </View>
+      <View className="mt-1 flex-row items-center gap-2">
+        <SymbolView
+          name="arrow.branch"
+          size={machineIconSize}
+          tintColorClassName={
+            selected
+              ? selectedThreadRowColors.mutedIconTintClassName
+              : rowAppearance.tertiaryIconTintClassName
+          }
+        />
+        <Text
+          numberOfLines={1}
+          className={cn(
+            "flex-1 text-xs",
+            selected
+              ? selectedThreadRowColors.mutedForegroundClassName
+              : rowAppearance.tertiaryForegroundClassName,
+          )}
+        >
+          {thread.branch ?? gt`No branch`}
+        </Text>
       </View>
       <View className="mt-1 flex-row items-center gap-2">
         {(rawStatus === "failed" || rawStatus === "limited") && thread.runtime?.lastError ? (
@@ -2040,7 +1993,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         {todoProgress ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt("Tasks")}
+            accessibilityLabel={gt`Tasks`}
             accessibilityState={{ expanded: expandedTodo }}
             onPress={(event) => {
               event.stopPropagation();
@@ -2168,7 +2121,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const inboxSheet =
     inboxOpen && inboxItems[0] ? (
-      <Sheet title={gt("Inbox")} onClose={() => setInboxOpen(false)}>
+      <Sheet title={gt`Inbox`} onClose={() => setInboxOpen(false)}>
         <ScreenScrollView
           className="flex-1 bg-sheet-solid"
           contentInsetAdjustmentBehavior="automatic"

@@ -1449,13 +1449,13 @@ export function ProviderInstanceCard({
           }
         />
         <SettingsRow
-          title={gt("Tags")}
+          title={gt`Tags`}
           control={
             <DraftInput
-              aria-label={gt("Tags")}
+              aria-label={gt`Tags`}
               disabled={readOnly}
               size="sm"
-              placeholder={gt("Separate tags with commas")}
+              placeholder={gt`Separate tags with commas`}
               value={instance.tags?.join(", ") ?? ""}
               onCommit={(value) =>
                 onUpdate({

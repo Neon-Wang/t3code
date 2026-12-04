@@ -346,7 +346,7 @@ function UsageScreen(props: {
                   <View className="flex-row flex-wrap gap-2">
                     {(["instances", "tags"] as const).map((kind) => {
                       const selected = filter[kind] ?? [];
-                      const label = kind === "instances" ? gt("Instances") : gt("Tags");
+                      const label = kind === "instances" ? gt`Instances` : gt`Tags`;
                       return (
                         <ListFilterMenu
                           key={kind}
@@ -354,12 +354,12 @@ function UsageScreen(props: {
                           accessibilityLabel={label}
                           active={selected.length > 0}
                           actions={[
-                            { id: "all", title: gt("All"), state: selected.length ? "off" : "on" },
+                            { id: "all", title: gt`All`, state: selected.length ? "off" : "on" },
                             ...merged[kind].map((row) => ({
                               id: `key:${row.key}`,
                               title:
                                 row.label ||
-                                (kind === "instances" ? gt("Unattributed") : gt("Untagged")),
+                                (kind === "instances" ? gt`Unattributed` : gt`Untagged`),
                               state: selected.includes(row.key)
                                 ? ("on" as const)
                                 : ("off" as const),
@@ -383,11 +383,11 @@ function UsageScreen(props: {
                   </View>
                   <SegmentedControl
                     options={[
-                      { value: "overview", label: gt("Overview") },
-                      { value: "instances", label: gt("By instance") },
-                      { value: "tags", label: gt("By tag") },
-                      { value: "projects", label: gt("By project") },
-                      { value: "threads", label: gt("By thread") },
+                      { value: "overview", label: gt`Overview` },
+                      { value: "instances", label: gt`By instance` },
+                      { value: "tags", label: gt`By tag` },
+                      { value: "projects", label: gt`By project` },
+                      { value: "threads", label: gt`By thread` },
                     ]}
                     selected={grouping}
                     onSelect={setGrouping}
@@ -395,10 +395,10 @@ function UsageScreen(props: {
                   />
                   {(grouping === "threads" || grouping === "projects") && (
                     <SettingsSection
-                      title={grouping === "threads" ? gt("By thread") : gt("By project")}
+                      title={grouping === "threads" ? gt`By thread` : gt`By project`}
                     >
                       {selectedEnvironments.some((e) => e.summary && !e.summary.threadCosts) && (
-                        <Text>{gt("Server version too old")}</Text>
+                        <Text>{gt`Server version too old`}</Text>
                       )}
                       <UsageCostGroups
                         groups={groupThreadCosts(merged.threadCosts ?? [], grouping)}
@@ -406,12 +406,10 @@ function UsageScreen(props: {
                     </SettingsSection>
                   )}
                   {(grouping === "instances" || grouping === "tags") && (
-                    <SettingsSection title={grouping === "tags" ? gt("Tags") : gt("Instances")}>
+                    <SettingsSection title={grouping === "tags" ? gt`Tags` : gt`Instances`}>
                       {grouping === "tags" && (
                         <Text className="text-xs text-foreground-muted">
-                          {gt(
-                            "An instance can have multiple tags, so group totals may exceed overall usage.",
-                          )}
+                          {gt`An instance can have multiple tags, so group totals may exceed overall usage.`}
                         </Text>
                       )}
                       {merged[grouping]
@@ -425,8 +423,7 @@ function UsageScreen(props: {
                               />
                             )}
                             <Text className="flex-1 text-foreground">
-                              {row.label ||
-                                (grouping === "tags" ? gt("Untagged") : gt("Unattributed"))}
+                              {row.label || (grouping === "tags" ? gt`Untagged` : gt`Unattributed`)}
                             </Text>
                             <Text className="text-foreground">
                               {metric === "tokens"

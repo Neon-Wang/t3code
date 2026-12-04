@@ -25,7 +25,7 @@ export function ThreadTodoProgress({ threadRef }: { threadRef: ScopedThreadRef }
         className="min-h-11 flex-row items-center gap-2 px-4 py-2"
       >
         <AppText className="text-sm font-t3-semibold">
-          {gt("Tasks")} · {progress.done}/{progress.total}
+          {gt`Tasks`} · {progress.done}/{progress.total}
         </AppText>
         <View className="flex-1" />
         <SymbolView
@@ -46,7 +46,7 @@ export function ThreadTodoProgress({ threadRef }: { threadRef: ScopedThreadRef }
                 />
               ) : (
                 <View
-                  accessibilityLabel={step.status === "running" ? gt("Working") : gt("Pending")}
+                  accessibilityLabel={step.status === "running" ? gt`Working` : gt`Pending`}
                   className="mt-0.5 size-4 rounded-full border border-foreground-muted"
                   style={{ borderStyle: step.status === "running" ? "dashed" : "solid" }}
                 />

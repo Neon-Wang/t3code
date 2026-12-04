@@ -143,9 +143,9 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
     const instanceId = provider.instanceId;
     Dialog.prompt({
       title: provider.displayName ?? instanceId,
-      message: gt("Separate tags with commas"),
+      message: gt`Separate tags with commas`,
       initialValue: config?.settings.providerInstances[instanceId]?.tags?.join(", ") ?? "",
-      confirmText: gt("Save"),
+      confirmText: gt`Save`,
       onConfirm: (value) =>
         void run(`tags:${instanceId}`, async () => {
           const current = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId))
@@ -468,11 +468,11 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                         </View>
                         <SettingsActionRow
                           icon="tag"
-                          label={gt("Tags")}
+                          label={gt`Tags`}
                           description={
                             config.settings.providerInstances[provider.instanceId]?.tags?.join(
                               ", ",
-                            ) || gt("Untagged")
+                            ) || gt`Untagged`
                           }
                           disabled={
                             busy ||

@@ -1178,7 +1178,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const todoBar = todoProgress ? (
     <div
       role="progressbar"
-      aria-label={gt("Tasks")}
+      aria-label={gt`Tasks`}
       aria-valuemin={0}
       aria-valuemax={todoProgress.total}
       aria-valuenow={todoProgress.done}
@@ -1570,7 +1570,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       />
     ) : (
       <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
-        {topStatus.icon === "waiting" ? <SidebarWaitingLead thread={thread} providerEntryByInstanceId={props.providerEntryByInstanceId} iconClassName="size-4" fallback={<TopStatusIcon icon="waiting" className="size-4" />} /> : <TopStatusIcon icon={topStatus.icon} className="size-4" />}
+        {topStatus.icon === "waiting" ? (
+          <SidebarWaitingLead
+            thread={thread}
+            providerEntryByInstanceId={props.providerEntryByInstanceId}
+            iconClassName="size-4"
+            fallback={<TopStatusIcon icon="waiting" className="size-4" />}
+          />
+        ) : (
+          <TopStatusIcon icon={topStatus.icon} className="size-4" />
+        )}
         {/* Not a live region: a collapsed sidebar is inert, so
             BackgroundThreadAnnouncer and the open thread's
             timeline speak status changes instead. */}
@@ -1765,12 +1774,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Summed in px at the 16px default, then set in rem so the card grows with the interface font
   // size like its contents do.
   const defaultCard = isDefaultSidebarRowLayout(props.layout);
-  const cardHeight = defaultCard ? "7.125rem" : `${sidebarCardHeightRem({
-    middleFolds,
-    bottomFolds,
-    titleLine,
-    reservesWrappedTitle: titleWraps && !titleGrows,
-  })}rem`;
+  const cardHeight = defaultCard
+    ? "7.125rem"
+    : `${sidebarCardHeightRem({
+        middleFolds,
+        bottomFolds,
+        titleLine,
+        reservesWrappedTitle: titleWraps && !titleGrows,
+      })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
   const branchLine = (
@@ -1793,18 +1804,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <span className="inline-flex w-4 shrink-0 justify-center">
             <GitBranchIcon aria-hidden className="size-3 opacity-50" />
           </span>
-          <span className="min-w-0 flex-1 truncate opacity-60">{gt("No branch")}</span>
+          <span className="min-w-0 flex-1 truncate opacity-60">{gt`No branch`}</span>
         </>
       )}
       {terminalStatusIcon}
       {prBadge}
       {issueBadge}
-      {diff ? (
-        <span className="shrink-0 font-mono">
-          <span className="text-diff-addition-foreground">+{formatDiffCount(diff.insertions)}</span>{" "}
-          <span className="text-diff-deletion-foreground">−{formatDiffCount(diff.deletions)}</span>
-        </span>
-      ) : null}
     </div>
   );
   const deviceLine = (
@@ -1814,10 +1819,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </span>
       <span className="min-w-0 flex-1 truncate">{props.environmentLabel}</span>
       <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center">
-        <SidebarProviderIcon
-          thread={thread}
-          providerEntryByInstanceId={props.providerEntryByInstanceId}
-        />
+        {providerIcon}
       </span>
     </div>
   );
@@ -2241,40 +2243,44 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {props.sweepAction !== null ? dragDestination : null}
           </div>
-          {defaultCard ? (<>
-          <div className="mt-1 flex min-w-0 items-center gap-1.5">
-            {title}
-            {isRegeneratingTitle ? (
-              <span role="status" className="sr-only">
-                <T>Regenerating title</T>
-              </span>
-            ) : null}
-          </div>
-          {branchLine}
-          <SidebarSubagentLine
-            thread={thread}
-            providerEntryByInstanceId={props.providerEntryByInstanceId}
-          />
-          {deviceLine}
-          {todoBar}
-          </>) : (<>
-          {middleFolds ? null : (
-            <div
-              className={cn(
-                "mt-1 flex min-w-0 gap-1.5 overflow-hidden",
-                LINE_BADGE_ROOM_CLASS_NAME,
-                titleWraps && titleLine === "middle"
-                  ? titleGrows
-                    ? "min-h-5 items-start"
-                    : "h-10 items-start"
-                  : "h-5 items-center",
+          {defaultCard ? (
+            <>
+              <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                {title}
+                {isRegeneratingTitle ? (
+                  <span role="status" className="sr-only">
+                    <T>Regenerating title</T>
+                  </span>
+                ) : null}
+              </div>
+              <SidebarSubagentLine
+                thread={thread}
+                providerEntryByInstanceId={props.providerEntryByInstanceId}
+              />
+              {branchLine}
+              {deviceLine}
+              {todoBar}
+            </>
+          ) : (
+            <>
+              {middleFolds ? null : (
+                <div
+                  className={cn(
+                    "mt-1 flex min-w-0 gap-1.5 overflow-hidden",
+                    LINE_BADGE_ROOM_CLASS_NAME,
+                    titleWraps && titleLine === "middle"
+                      ? titleGrows
+                        ? "min-h-5 items-start"
+                        : "h-10 items-start"
+                      : "h-5 items-center",
+                  )}
+                >
+                  {titleLineItems}
+                </div>
               )}
-            >
-              {titleLineItems}
-            </div>
+              {metaLine}
+            </>
           )}
-          {metaLine}
-          </>)}
         </div>
       </ThreadHoverCardTrigger>
     </li>

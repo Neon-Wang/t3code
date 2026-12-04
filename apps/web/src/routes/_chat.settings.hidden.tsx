@@ -23,7 +23,7 @@ function HiddenSettings() {
         return (
           <SettingsSection
             key={kind}
-            title={kind === "project" ? gt("Projects") : gt("Threads")}
+            title={kind === "project" ? gt`Projects` : gt`Threads`}
             headerAction={
               kind === "project" ? (
                 <Button
@@ -32,14 +32,14 @@ function HiddenSettings() {
                   disabled={hidden.items.length === 0}
                   onClick={hidden.clear}
                 >
-                  {gt("Unhide all")}
+                  {gt`Unhide all`}
                 </Button>
               ) : null
             }
           >
             {items.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">
-                {kind === "project" ? gt("No hidden projects.") : gt("No hidden threads.")}
+                {kind === "project" ? gt`No hidden projects.` : gt`No hidden threads.`}
               </p>
             ) : (
               items.map((item) => (
@@ -58,7 +58,7 @@ function HiddenSettings() {
                   }
                   control={
                     <Button variant="outline" size="sm" onClick={() => unhideItem(item)}>
-                      {gt("Unhide")}
+                      {gt`Unhide`}
                     </Button>
                   }
                 />

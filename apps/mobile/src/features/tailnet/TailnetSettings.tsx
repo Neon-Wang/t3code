@@ -83,8 +83,8 @@ export function TailnetSettings() {
     })()
       .catch((error: unknown) => {
         Alert.alert(
-          gt("Connection settings"),
-          error instanceof Error ? error.message : gt("Operation failed. Please try again."),
+          gt`Connection settings`,
+          error instanceof Error ? error.message : gt`Operation failed. Please try again.`,
         );
       })
       .finally(() => {
@@ -95,35 +95,35 @@ export function TailnetSettings() {
   const connected =
     status?.enabled && status.state === "Running" && status.uplink !== "unavailable";
   const state = unavailable
-    ? gt("Connection status unavailable")
+    ? gt`Connection status unavailable`
     : !status
-      ? gt("Checking connection…")
+      ? gt`Checking connection…`
       : !status.enabled
-        ? gt("Off")
+        ? gt`Off`
         : status.uplink === "unavailable"
-          ? gt("Waiting for a network")
+          ? gt`Waiting for a network`
           : connected
-            ? gt("Connected")
+            ? gt`Connected`
             : status.state === "NeedsLogin"
-              ? gt("Sign-in required")
-              : gt("Connecting");
+              ? gt`Sign-in required`
+              : gt`Connecting`;
   const uplink =
     status?.uplink === "vpn"
-      ? gt("System VPN")
+      ? gt`System VPN`
       : status?.uplink === "system"
-        ? gt("System network")
+        ? gt`System network`
         : status?.uplink === "wifi"
           ? "Wi-Fi"
           : status?.uplink === "cellular"
-            ? gt("Cellular")
+            ? gt`Cellular`
             : status?.uplink === "ethernet"
-              ? gt("Ethernet")
-              : gt("No available network");
+              ? gt`Ethernet`
+              : gt`No available network`;
   return (
     <View className="gap-5">
       <SettingsSection
         title="Tailscale"
-        footer={gt("Uses the current system network, VPN and proxy settings.")}
+        footer={gt`Uses the current system network, VPN and proxy settings.`}
       >
         <View className="gap-4 p-5">
           <View className="flex-row items-center gap-3">
@@ -142,12 +142,12 @@ export function TailnetSettings() {
             </AppText>
           </View>
           <AppText className="text-sm text-foreground-muted">
-            {gt("Your private connection to T3 environments.")}
+            {gt`Your private connection to T3 environments.`}
           </AppText>
           {status?.enabled ? (
             <View className="gap-2 rounded-2xl bg-subtle p-4">
               <AppText className="text-sm text-foreground-muted">
-                {gt("Selected network: {network}", { network: uplink })}
+                {gt`Selected network: ${{ network: uplink }}`}
               </AppText>
               {status.ips?.map((ip) => (
                 <AppText key={ip} selectable className="font-mono text-sm text-foreground">
@@ -158,7 +158,7 @@ export function TailnetSettings() {
           ) : null}
           {status?.enabled && !connected && status.uplink !== "unavailable" ? (
             <MaterialButton
-              label={gt("Sign in to Tailscale")}
+              label={gt`Sign in to Tailscale`}
               tone="primary"
               fullWidth
               loading={busy}
@@ -167,10 +167,10 @@ export function TailnetSettings() {
                 void run(async () => {
                   const current = await readTailnetStatus();
                   if (!current.loginUrl)
-                    throw new Error(gt("The sign-in link is not ready. Please try again shortly."));
+                    throw new Error(gt`The sign-in link is not ready. Please try again shortly.`);
                   const url = new URL(current.loginUrl);
                   if (url.protocol !== "https:" || url.hostname !== "login.tailscale.com")
-                    throw new Error(gt("Invalid sign-in address"));
+                    throw new Error(gt`Invalid sign-in address`);
                   await Linking.openURL(current.loginUrl);
                 })
               }
@@ -178,35 +178,33 @@ export function TailnetSettings() {
           ) : null}
           {unavailable ? (
             <MaterialButton
-              label={gt("Retry")}
+              label={gt`Retry`}
               disabled={busy}
               onPress={() => void run(() => tailnetNative!.setEnabled(true))}
             />
           ) : null}
         </View>
         <SettingsSwitchRow
-          label={gt("Connect to tailnet")}
+          label={gt`Connect to tailnet`}
           value={status?.enabled ?? false}
           disabled={busy || !status}
           onValueChange={(enabled) => void run(() => tailnetNative!.setEnabled(enabled))}
         />
       </SettingsSection>
       <SettingsSection
-        title={gt("Task notifications")}
-        footer={gt(
-          "Keeps one silent notification while enabled. Uses more power; deep sleep may delay task alerts.",
-        )}
+        title={gt`Task notifications`}
+        footer={gt`Keeps one silent notification while enabled. Uses more power; deep sleep may delay task alerts.`}
       >
         <SettingsSwitchRow
-          label={gt("Background connection")}
-          subtitle={gt("Approval, completion and failures only")}
+          label={gt`Background connection`}
+          subtitle={gt`Approval, completion and failures only`}
           value={status?.background ?? false}
           disabled={busy || !status}
           onValueChange={(enabled) =>
             void run(async () => {
               if (enabled) {
                 await Notifications.setNotificationChannelAsync("t3-background-connection", {
-                  name: gt("T3 background connection"),
+                  name: gt`T3 background connection`,
                   importance: Notifications.AndroidImportance.LOW,
                   sound: null,
                   enableVibrate: false,
@@ -215,7 +213,7 @@ export function TailnetSettings() {
                 const permission = await Notifications.requestPermissionsAsync();
                 if (!permission.granted)
                   throw new Error(
-                    gt("Allow notifications to show background connection status and task alerts."),
+                    gt`Allow notifications to show background connection status and task alerts.`,
                   );
               }
               await tailnetNative!.setBackgroundEnabled(enabled);
@@ -225,17 +223,17 @@ export function TailnetSettings() {
       </SettingsSection>
       {status?.enabled ? (
         <MaterialButton
-          label={gt("Sign out of Tailscale")}
+          label={gt`Sign out of Tailscale`}
           tone="text"
           disabled={busy}
           onPress={() =>
             Alert.alert(
-              gt("Sign out"),
-              gt("This device will disconnect from the tailnet. Saved T3 pairings will remain."),
+              gt`Sign out`,
+              gt`This device will disconnect from the tailnet. Saved T3 pairings will remain.`,
               [
-                { text: gt("Cancel"), style: "cancel" },
+                { text: gt`Cancel`, style: "cancel" },
                 {
-                  text: gt("Sign out"),
+                  text: gt`Sign out`,
                   style: "destructive",
                   onPress: () => void run(() => tailnetNative!.logout()),
                 },
