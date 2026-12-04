@@ -4,13 +4,21 @@ import {
   type VcsDriverKind,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { ServerConfig } from "../config.ts";
+import * as ServerConfig from "../config.ts";
+import { refreshPathFromLoginShell } from "../os-jank.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
-import * as SourceControlProviderDiscovery from "./SourceControlProviderDiscovery.ts";
+import {
+  detailFromCause,
+  failedProbeHint,
+  firstNonEmptyLine,
+  isExecutableOnPath,
+} from "@t3tools/source-control-core/server/discovery";
 import * as SourceControlProviderRegistry from "./SourceControlProviderRegistry.ts";
 
 interface DiscoveryProbe {
@@ -57,91 +65,107 @@ const VCS_PROBES: ReadonlyArray<VcsProbe> = [
   },
 ];
 
-export interface SourceControlDiscoveryShape {
-  readonly discover: Effect.Effect<SourceControlDiscoveryResult>;
-}
-
 export class SourceControlDiscovery extends Context.Service<
   SourceControlDiscovery,
-  SourceControlDiscoveryShape
->()("t3/source-control/SourceControlDiscovery") {}
+  {
+    readonly discover: Effect.Effect<SourceControlDiscoveryResult>;
+  }
+>()("t3/sourceControl/SourceControlDiscovery") {}
 
-export const layer = Layer.effect(
-  SourceControlDiscovery,
-  Effect.gen(function* () {
-    const config = yield* ServerConfig;
-    const process = yield* VcsProcess.VcsProcess;
-    const sourceControlProviders =
-      yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
+/** @public */
+export const make = Effect.gen(function* () {
+  const config = yield* ServerConfig.ServerConfig;
+  const process = yield* VcsProcess.VcsProcess;
+  const sourceControlProviders = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  // Discovery re-reads the login shell so a tool installed since launch
+  // resolves here and in every later spawn. Thread views, the palette and
+  // mobile also run discovery, so one interactive shell serves a short window.
+  const refreshPath = yield* refreshPathFromLoginShell().pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.cachedWithTTL(Duration.seconds(10)),
+  );
 
-    const probe = <Kind extends VcsDriverKind>(
-      input: DiscoveryProbe & { readonly kind: Kind },
-    ): Effect.Effect<DiscoveryProbeResult<Kind>> => {
-      const executable = input.executable;
-      const versionArgs = input.versionArgs;
+  const probe = <Kind extends VcsDriverKind>(
+    input: VcsProbe & { readonly kind: Kind },
+  ): Effect.Effect<DiscoveryProbeResult<Kind>> => {
+    const executable = input.executable;
+    const versionArgs = input.versionArgs;
 
-      if (!executable || !versionArgs) {
-        return Effect.succeed({
-          kind: input.kind,
-          label: input.label,
-          implemented: input.implemented,
-          status: "missing" as const,
-          version: Option.none<string>(),
-          installHint: input.installHint,
-          detail: Option.some(input.installHint),
-        } satisfies DiscoveryProbeResult<Kind>);
-      }
-
-      return process
-        .run({
-          operation: "source-control.discovery.probe",
-          command: executable,
-          args: versionArgs,
-          cwd: config.cwd,
-          timeoutMs: 5_000,
-          maxOutputBytes: 8_000,
-          appendTruncationMarker: true,
-        })
-        .pipe(
-          Effect.map(
-            (result) =>
-              ({
-                kind: input.kind,
-                label: input.label,
-                executable,
-                implemented: input.implemented,
-                status: "available" as const,
-                version: Option.orElse(
-                  SourceControlProviderDiscovery.firstNonEmptyLine(result.stdout),
-                  () => SourceControlProviderDiscovery.firstNonEmptyLine(result.stderr),
-                ),
-                installHint: input.installHint,
-                detail: Option.none<string>(),
-              }) satisfies DiscoveryProbeResult<Kind>,
-          ),
-          Effect.catch((cause) =>
-            Effect.succeed({
+    return process
+      .run({
+        operation: "source-control.discovery.probe",
+        command: executable,
+        args: versionArgs,
+        cwd: config.cwd,
+        timeoutMs: 5_000,
+        maxOutputBytes: 8_000,
+        appendTruncationMarker: true,
+      })
+      .pipe(
+        Effect.map(
+          (result) =>
+            ({
+              kind: input.kind,
+              label: input.label,
+              executable,
+              implemented: input.implemented,
+              status: "available" as const,
+              version: Option.orElse(firstNonEmptyLine(result.stdout), () =>
+                firstNonEmptyLine(result.stderr),
+              ),
+              installHint: input.installHint,
+              detail: Option.none<string>(),
+            }) satisfies DiscoveryProbeResult<Kind>,
+        ),
+        Effect.catch((cause) =>
+          Effect.gen(function* () {
+            const installHint = yield* failedProbeHint(input, cause);
+            return {
               kind: input.kind,
               label: input.label,
               executable,
               implemented: input.implemented,
               status: "missing" as const,
               version: Option.none<string>(),
-              installHint: input.installHint,
-              detail: SourceControlProviderDiscovery.detailFromCause(cause),
-            } satisfies DiscoveryProbeResult<Kind>),
-          ),
-        );
-    };
-
-    return SourceControlDiscovery.of({
-      discover: Effect.all({
-        versionControlSystems: Effect.all(
-          VCS_PROBES.map((entry) => probe(entry)) as ReadonlyArray<Effect.Effect<VcsDiscoveryItem>>,
-          { concurrency: "unbounded" },
+              installHint,
+              detail: detailFromCause(cause),
+            } satisfies DiscoveryProbeResult<Kind>;
+          }),
         ),
-        sourceControlProviders: sourceControlProviders.discover,
-      }),
-    });
-  }),
-);
+      );
+  };
+
+  return SourceControlDiscovery.of({
+    discover: Effect.andThen(
+      refreshPath,
+      Effect.all(
+        {
+          versionControlSystems: Effect.all(
+            VCS_PROBES.map((entry) =>
+              Effect.flatMap(isExecutableOnPath(entry.executable), (found) =>
+                found
+                  ? probe(entry)
+                  : Effect.succeed({
+                      kind: entry.kind,
+                      label: entry.label,
+                      executable: entry.executable,
+                      implemented: entry.implemented,
+                      status: "missing" as const,
+                      version: Option.none<string>(),
+                      installHint: entry.installHint,
+                      detail: Option.none<string>(),
+                    }),
+              ),
+            ) as ReadonlyArray<Effect.Effect<VcsDiscoveryItem>>,
+            { concurrency: "unbounded" },
+          ),
+          sourceControlProviders: sourceControlProviders.discover,
+        },
+        { concurrency: "unbounded" },
+      ),
+    ),
+  });
+});
+
+export const layer = Layer.effect(SourceControlDiscovery, make);

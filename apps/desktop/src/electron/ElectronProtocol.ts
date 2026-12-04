@@ -1,272 +1,293 @@
-import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as Mime from "effect/http/Mime";
 import * as Ref from "effect/Ref";
+import * as Schedule from "effect/Schedule";
+import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
 
-import { DesktopEnvironment, type DesktopEnvironmentShape } from "../app/DesktopEnvironment.ts";
+export const DESKTOP_HOST = "app";
+const DESKTOP_PRODUCTION_SCHEME = "t3code";
+const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
 
-export const DESKTOP_SCHEME = "t3";
+export function getDesktopScheme(isDevelopment: boolean): string {
+  return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
+}
 
-export class ElectronProtocolRegistrationError extends Data.TaggedError(
+export function getDesktopOrigin(isDevelopment: boolean): string {
+  return `${getDesktopScheme(isDevelopment)}://${DESKTOP_HOST}`;
+}
+
+export function getDesktopUrl(isDevelopment: boolean): string {
+  return `${getDesktopOrigin(isDevelopment)}/`;
+}
+
+export class ElectronProtocolRegistrationError extends Schema.TaggedError<ElectronProtocolRegistrationError>()(
   "ElectronProtocolRegistrationError",
-)<{
+  {
+    scheme: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Failed to register Electron protocol scheme "${this.scheme}".`;
+  }
+}
+
+export class ElectronProtocolUnregistrationError extends Schema.TaggedError<ElectronProtocolUnregistrationError>()(
+  "ElectronProtocolUnregistrationError",
+  {
+    scheme: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Failed to unregister Electron protocol scheme "${this.scheme}".`;
+  }
+}
+
+export type DesktopProtocolRegistrationInput = {
   readonly scheme: string;
-  readonly cause: unknown;
-}> {
-  override get message() {
-    return `Failed to register ${this.scheme}: file protocol.`;
+  readonly clerkFrontendApiHostname: string | undefined;
+} & ({ readonly targetOrigin: URL } | { readonly assetDirectory: string });
+
+export class ElectronProtocol extends Context.Service<
+  ElectronProtocol,
+  {
+    readonly registerDesktopProtocol: (
+      input: DesktopProtocolRegistrationInput,
+    ) => Effect.Effect<void, ElectronProtocolRegistrationError, Scope.Scope>;
   }
+>()("@t3tools/desktop/electron/ElectronProtocol") {}
+
+function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
+  const clerkOrigin = input.clerkFrontendApiHostname
+    ? `https://${input.clerkFrontendApiHostname}`
+    : undefined;
+  const scriptSources = [
+    "'self'",
+    "'unsafe-inline'",
+    "'wasm-unsafe-eval'",
+    ...(clerkOrigin ? [clerkOrigin] : []),
+    "https://challenges.cloudflare.com",
+  ];
+
+  // User-configured environment origins are unknown here, so allow supported network schemes.
+  // GLTFLoader fetches embedded textures through blob URLs.
+  const connectSources = ["'self'", "blob:", "http:", "https:", "ws:", "wss:"];
+
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSources.join(" ")}`,
+    `connect-src ${connectSources.join(" ")}`,
+    `img-src 'self' ${input.scheme}: blob: data: http: https:`,
+    `media-src 'self' ${input.scheme}: blob: http: https:`,
+    "style-src 'self' 'unsafe-inline'",
+    `font-src 'self' ${input.scheme}: data:`,
+    "worker-src 'self' blob:",
+    "frame-src 'self' blob: http: https:",
+    "object-src 'self' blob: http: https:",
+    "form-action 'self'",
+  ].join("; ");
 }
 
-export class ElectronProtocolStaticBundleMissingError extends Data.TaggedError(
-  "ElectronProtocolStaticBundleMissingError",
-)<{}> {
-  override get message() {
-    return "Desktop static bundle missing. Build apps/server (with bundled client) first.";
-  }
+function withContentSecurityPolicy(response: Response, policy: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("Content-Security-Policy", policy);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
-export interface ElectronProtocolShape {
-  readonly registerFileProtocol: <E, R>(input: {
-    readonly scheme: string;
-    readonly handler: (
-      request: Electron.ProtocolRequest,
-    ) => Effect.Effect<Electron.ProtocolResponse, E, R>;
-    readonly onFailure?: (
-      request: Electron.ProtocolRequest,
-      cause: Cause.Cause<E>,
-    ) => Electron.ProtocolResponse;
-  }) => Effect.Effect<void, ElectronProtocolRegistrationError, R | Scope.Scope>;
-  readonly registerDesktopFileProtocol: Effect.Effect<
-    void,
-    ElectronProtocolRegistrationError | ElectronProtocolStaticBundleMissingError,
-    FileSystem.FileSystem | DesktopEnvironment | Scope.Scope
-  >;
-}
-
-export class ElectronProtocol extends Context.Service<ElectronProtocol, ElectronProtocolShape>()(
-  "t3/desktop/electron/Protocol",
-) {}
-
-export function normalizeDesktopProtocolPathname(rawPath: string): Option.Option<string> {
-  const segments: string[] = [];
-  for (const segment of rawPath.split("/")) {
-    if (segment.length === 0 || segment === ".") {
-      continue;
-    }
-    if (segment === "..") {
-      return Option.none();
-    }
-    segments.push(segment);
-  }
-  return Option.some(segments.join("/"));
-}
-
-const registerDesktopSchemePrivileges = Effect.sync(() => {
+// Must run synchronously before Electron emits ready.
+function registerDesktopSchemePrivilegesSync(): void {
   Electron.protocol.registerSchemesAsPrivileged([
     {
-      scheme: DESKTOP_SCHEME,
+      scheme: DESKTOP_PRODUCTION_SCHEME,
       privileges: {
         standard: true,
         secure: true,
         supportFetchAPI: true,
         corsEnabled: true,
+        stream: true,
+        // Custom schemes must opt into V8 caching; dev URLs serve changing code.
+        codeCache: true,
+      },
+    },
+    {
+      scheme: DESKTOP_DEVELOPMENT_SCHEME,
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true,
       },
     },
   ]);
-}).pipe(Effect.withSpan("desktop.electron.protocol.registerSchemePrivileges"));
+}
+
+const registerDesktopSchemePrivileges = Effect.sync(registerDesktopSchemePrivilegesSync).pipe(
+  Effect.withSpan("desktop.electron.protocol.registerSchemePrivileges"),
+);
 
 export const layerSchemePrivileges = Layer.effectDiscard(registerDesktopSchemePrivileges);
 
-const resolveDesktopStaticDir: Effect.Effect<
-  Option.Option<string>,
-  never,
-  FileSystem.FileSystem | DesktopEnvironment
-> = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const environment = yield* DesktopEnvironment;
-  const candidates = [
-    environment.path.join(environment.appRoot, "apps/server/dist/client"),
-    environment.path.join(environment.appRoot, "apps/web/dist"),
-  ];
-  for (const candidate of candidates) {
-    const hasIndex = yield* fileSystem
-      .exists(environment.path.join(candidate, "index.html"))
-      .pipe(Effect.orElseSucceed(() => false));
-    if (hasIndex) {
-      return Option.some(candidate);
+class ElectronProtocolFetchError extends Schema.TaggedError<ElectronProtocolFetchError>()(
+  "ElectronProtocolFetchError",
+  { cause: Schema.Defect() },
+) {}
+
+const netFetch = (url: string, init: RequestInit) =>
+  Effect.tryPromise({
+    try: () => Electron.net.fetch(url, init),
+    catch: (cause) => new ElectronProtocolFetchError({ cause }),
+  });
+
+const fetchWithTransientRetry = (url: string, init: RequestInit) =>
+  netFetch(url, init).pipe(
+    Effect.retry({ schedule: Schedule.exponential("50 millis", 3), times: 2 }),
+  );
+
+const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function* (
+  request: Request,
+  targetOrigin: URL,
+  contentSecurityPolicy: string,
+) {
+  const requestUrl = new URL(request.url);
+  if (requestUrl.host !== DESKTOP_HOST) {
+    return new Response(null, { status: 404 });
+  }
+
+  // Assign the path so leading slashes cannot replace the configured host.
+  const targetUrl = new URL(targetOrigin);
+  targetUrl.pathname = requestUrl.pathname;
+  targetUrl.search = requestUrl.search;
+  const headers = new Headers(request.headers);
+  const headersToRemove: string[] = [];
+  for (const name of headers.keys()) {
+    if (
+      name === "host" ||
+      name === "origin" ||
+      name === "referer" ||
+      name === "connection" ||
+      name === "content-length" ||
+      name === "accept-encoding" ||
+      name === "upgrade-insecure-requests" ||
+      name.startsWith("sec-fetch-")
+    ) {
+      headersToRemove.push(name);
     }
   }
-  return Option.none<string>();
+  for (const name of headersToRemove) {
+    headers.delete(name);
+  }
+  const init: RequestInit = {
+    method: request.method,
+    headers,
+  };
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    init.body = request.body;
+    (init as RequestInit & { duplex: "half" }).duplex = "half";
+  }
+  const response =
+    request.method === "GET" || request.method === "HEAD"
+      ? yield* fetchWithTransientRetry(targetUrl.toString(), init)
+      : yield* netFetch(targetUrl.toString(), init);
+  return withContentSecurityPolicy(response, contentSecurityPolicy);
 });
 
-const resolveDesktopStaticPath = Effect.fn("desktop.electron.protocol.resolveDesktopStaticPath")(
-  function* (
-    staticRoot: string,
-    requestUrl: string,
-  ): Effect.fn.Return<string, never, FileSystem.FileSystem | DesktopEnvironment> {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const environment = yield* DesktopEnvironment;
-    const url = new URL(requestUrl);
-    const rawPath = decodeURIComponent(url.pathname);
-    const normalizedPath = normalizeDesktopProtocolPathname(rawPath);
-    if (Option.isNone(normalizedPath)) {
-      return environment.path.join(staticRoot, "index.html");
-    }
-
-    const requestedPath = normalizedPath.value.length > 0 ? normalizedPath.value : "index.html";
-    const resolvedPath = environment.path.join(staticRoot, requestedPath);
-
-    if (environment.path.extname(resolvedPath)) {
-      return resolvedPath;
-    }
-
-    const nestedIndex = environment.path.join(resolvedPath, "index.html");
-    const nestedIndexExists = yield* fileSystem
-      .exists(nestedIndex)
-      .pipe(Effect.orElseSucceed(() => false));
-    if (nestedIndexExists) {
-      return nestedIndex;
-    }
-
-    return environment.path.join(staticRoot, "index.html");
-  },
-);
-
-function isStaticAssetRequest(requestUrl: string, environment: DesktopEnvironmentShape): boolean {
-  try {
-    const url = new URL(requestUrl);
-    return environment.path.extname(url.pathname).length > 0;
-  } catch {
-    return false;
+const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
+  request: Request,
+  assetDirectory: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const url = new URL(request.url);
+  if (url.host !== DESKTOP_HOST) return new Response(null, { status: 404 });
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405 });
   }
-}
+  const pathname = Option.getOrNull(Option.liftThrowable(decodeURIComponent)(url.pathname));
+  if (pathname === null || pathname.includes("\0")) return new Response(null, { status: 400 });
+  const root = path.resolve(assetDirectory);
+  const assetPath = path.resolve(root, `.${pathname}`);
+  if (assetPath !== root && !assetPath.startsWith(root + path.sep)) {
+    return new Response(null, { status: 404 });
+  }
+  const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
+  let filePath = assetPath;
+  if (stat?.type !== "File") {
+    const wantsHtml = request.headers.get("accept")?.includes("text/html") ?? false;
+    if (path.extname(assetPath) !== "" && !wantsHtml) {
+      return new Response(null, { status: 404 });
+    }
+    filePath = path.join(root, "index.html");
+  }
+  const contents = yield* fileSystem.readFile(filePath).pipe(Effect.orElseSucceed(() => null));
+  if (contents === null) return new Response(null, { status: 404 });
+  return new Response(request.method === "HEAD" ? null : new Uint8Array(contents), {
+    headers: {
+      "content-type": Option.getOrElse(Mime.getType(filePath), () => "application/octet-stream"),
+    },
+  });
+});
 
-const make = Effect.gen(function* () {
-  const registeredProtocols = yield* Ref.make<ReadonlySet<string>>(new Set());
+/** @public */
+export const make = Effect.gen(function* () {
+  const registered = yield* Ref.make(false);
+  const context = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+  const runPromise = Effect.runPromiseWith(context);
 
-  const registerFileProtocol = Effect.fn("desktop.electron.protocol.registerFileProtocol")(
-    function* <E, R>({
-      scheme,
-      handler,
-      onFailure,
-    }: {
-      readonly scheme: string;
-      readonly handler: (
-        request: Electron.ProtocolRequest,
-      ) => Effect.Effect<Electron.ProtocolResponse, E, R>;
-      readonly onFailure?: (
-        request: Electron.ProtocolRequest,
-        cause: Cause.Cause<E>,
-      ) => Electron.ProtocolResponse;
-    }): Effect.fn.Return<void, ElectronProtocolRegistrationError, R | Scope.Scope> {
-      yield* Effect.annotateCurrentSpan({ scheme });
-      const alreadyRegistered = yield* Ref.get(registeredProtocols).pipe(
-        Effect.map((protocols) => protocols.has(scheme)),
-      );
-      if (alreadyRegistered) {
-        return;
-      }
+  const registerDesktopProtocol = Effect.fn("desktop.electron.protocol.registerDesktopProtocol")(
+    function* (input: DesktopProtocolRegistrationInput) {
+      if (yield* Ref.get(registered)) return;
 
-      const context = yield* Effect.context<R>();
-      const runPromise = Effect.runPromiseWith(context);
+      const contentSecurityPolicy = makeDesktopContentSecurityPolicy(input);
 
       yield* Effect.acquireRelease(
         Effect.try({
           try: () => {
-            const registered = Electron.protocol.registerFileProtocol(
-              scheme,
-              (request, callback) => {
-                const response = handler(request).pipe(
-                  Effect.withSpan("desktop.electron.protocol.handleFileRequest"),
-                  Effect.catchCause((cause) =>
-                    Effect.succeed(onFailure?.(request, cause) ?? ({ error: -2 } as const)),
-                  ),
+            Electron.protocol.handle(input.scheme, async (request) => {
+              if ("assetDirectory" in input) {
+                return withContentSecurityPolicy(
+                  await runPromise(serveDesktopAsset(request, input.assetDirectory)),
+                  contentSecurityPolicy,
                 );
-
-                void runPromise(response).then(callback, () => callback({ error: -2 }));
-              },
-            );
-            if (!registered) {
-              throw new ElectronProtocolRegistrationError({
-                scheme,
-                cause: "registerFileProtocol returned false",
-              });
-            }
+              }
+              return runPromise(
+                proxyRequest(request, input.targetOrigin, contentSecurityPolicy).pipe(
+                  Effect.catchTags({
+                    ElectronProtocolFetchError: (error) => Effect.die(error.cause),
+                  }),
+                ),
+              );
+            });
           },
-          catch: (cause) =>
-            cause instanceof ElectronProtocolRegistrationError
-              ? cause
-              : new ElectronProtocolRegistrationError({ scheme, cause }),
-        }).pipe(
-          Effect.andThen(
-            Ref.update(registeredProtocols, (protocols) => new Set(protocols).add(scheme)),
-          ),
-        ),
+          catch: (cause) => new ElectronProtocolRegistrationError({ scheme: input.scheme, cause }),
+        }).pipe(Effect.andThen(Ref.set(registered, true))),
         () =>
-          Effect.sync(() => {
-            Electron.protocol.unregisterProtocol(scheme);
-          }).pipe(
-            Effect.andThen(
-              Ref.update(registeredProtocols, (protocols) => {
-                const next = new Set(protocols);
-                next.delete(scheme);
-                return next;
+          Effect.try({
+            try: () => Electron.protocol.unhandle(input.scheme),
+            catch: (cause) =>
+              new ElectronProtocolUnregistrationError({
+                scheme: input.scheme,
+                cause,
               }),
-            ),
-          ),
+          }).pipe(Effect.andThen(Ref.set(registered, false)), Effect.orDie),
       );
     },
   );
 
-  const registerDesktopFileProtocol = Effect.gen(function* () {
-    const environment = yield* DesktopEnvironment;
-    if (environment.isDevelopment) return;
-
-    const staticRoot = yield* resolveDesktopStaticDir;
-    if (Option.isNone(staticRoot)) {
-      return yield* new ElectronProtocolStaticBundleMissingError();
-    }
-
-    const staticRootResolved = environment.path.resolve(staticRoot.value);
-    const staticRootPrefix = `${staticRootResolved}${environment.path.sep}`;
-    const fallbackIndex = environment.path.join(staticRootResolved, "index.html");
-
-    yield* registerFileProtocol({
-      scheme: DESKTOP_SCHEME,
-      handler: Effect.fn("desktop.electron.protocol.handleDesktopFileRequest")(function* (request) {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const environment = yield* DesktopEnvironment;
-        const candidate = yield* resolveDesktopStaticPath(staticRootResolved, request.url);
-        const resolvedCandidate = environment.path.resolve(candidate);
-        const isInRoot =
-          resolvedCandidate === fallbackIndex || resolvedCandidate.startsWith(staticRootPrefix);
-        const isAssetRequest = isStaticAssetRequest(request.url, environment);
-        const exists = yield* fileSystem
-          .exists(resolvedCandidate)
-          .pipe(Effect.orElseSucceed(() => false));
-
-        if (!isInRoot || !exists) {
-          return isAssetRequest ? ({ error: -6 } as const) : ({ path: fallbackIndex } as const);
-        }
-
-        return { path: resolvedCandidate } as const;
-      }),
-      onFailure: () => ({ path: fallbackIndex }),
-    });
-  }).pipe(Effect.withSpan("desktop.electron.protocol.registerDesktopFileProtocol"));
-
-  return ElectronProtocol.of({
-    registerFileProtocol,
-    registerDesktopFileProtocol,
-  });
+  return ElectronProtocol.of({ registerDesktopProtocol });
 });
 
 export const layer = Layer.effect(ElectronProtocol, make);

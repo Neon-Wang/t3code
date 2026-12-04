@@ -1,74 +1,131 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as Random from "effect/Random";
+import * as Option from "effect/Option";
+import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
-import * as Crypto from "node:crypto";
-import { homedir } from "node:os";
-import { ServerConfig } from "../config.ts";
 
-const CodexAuthJsonSchema = Schema.Struct({
-  tokens: Schema.Struct({
-    account_id: Schema.String,
-  }),
-});
+import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
+import { hashTelemetryId } from "@t3tools/shared/telemetryId";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
+import * as ServerConfig from "../config.ts";
 
-const ClaudeJsonSchema = Schema.Struct({
-  userID: Schema.String,
-});
+/**
+ * Who an install belongs to, from strongest to weakest. `connect` is the T3
+ * Connect account. `device` is a client device that connected.
+ */
+export const TelemetryOwnerSource = Schema.Literals(["connect", "device"]);
+export type TelemetryOwnerSource = typeof TelemetryOwnerSource.Type;
 
-class IdentifyUserError extends Schema.TaggedErrorClass<IdentifyUserError>()("IdentifyUserError", {
-  message: Schema.String,
-  cause: Schema.optional(Schema.Defect),
-}) {}
+export interface TelemetryOwner {
+  readonly source: TelemetryOwnerSource;
+  /** `hashTelemetryId` of the source's raw id. */
+  readonly ownerId: string;
+}
 
-const hash = (value: string) =>
-  Effect.try({
-    try: () => Crypto.createHash("sha256").update(value).digest("hex"),
-    catch: (error) =>
-      new IdentifyUserError({
-        message: "Failed to hash identifier",
-        cause: error,
-      }),
-  });
+class TelemetryIdentityReadError extends Schema.TaggedError<TelemetryIdentityReadError>()(
+  "TelemetryIdentityReadError",
+  {
+    filePath: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Failed to read anonymous telemetry identity at '${this.filePath}'.`;
+  }
+}
 
-const getCodexAccountId = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+export class TelemetryAnonymousIdGenerationError extends Schema.TaggedError<TelemetryAnonymousIdGenerationError>()(
+  "TelemetryAnonymousIdGenerationError",
+  {
+    filePath: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Failed to generate anonymous telemetry identity for '${this.filePath}'.`;
+  }
+}
 
-  const authJsonPath = path.join(homedir(), ".codex", "auth.json");
-  const authJson = yield* Effect.flatMap(
-    fileSystem.readFileString(authJsonPath),
-    Schema.decodeEffect(Schema.fromJsonString(CodexAuthJsonSchema)),
+export class TelemetryAnonymousIdPersistenceError extends Schema.TaggedError<TelemetryAnonymousIdPersistenceError>()(
+  "TelemetryAnonymousIdPersistenceError",
+  {
+    filePath: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Failed to persist anonymous telemetry identity at '${this.filePath}'.`;
+  }
+}
+
+type TelemetryIdentityError =
+  | TelemetryIdentityReadError
+  | TelemetryAnonymousIdGenerationError
+  | TelemetryAnonymousIdPersistenceError;
+
+function isNotFoundError(error: PlatformError.PlatformError): boolean {
+  return error.reason._tag === "NotFound";
+}
+
+const getTelemetryIdentityCauseAnnotations = (cause: unknown) => {
+  if (cause instanceof PlatformError.PlatformError) {
+    return {
+      causeKind: "platform",
+      platformReason: cause.reason._tag,
+    };
+  }
+  return { causeKind: "other" };
+};
+
+const logTelemetryIdentityError = (error: TelemetryIdentityError) =>
+  Effect.logWarning(error.message).pipe(
+    Effect.annotateLogs({
+      errorTag: error._tag,
+      filePath: error.filePath,
+      ...getTelemetryIdentityCauseAnnotations(error.cause),
+      ...(error.stack === undefined ? {} : { errorStack: error.stack }),
+    }),
   );
 
-  return authJson.tokens.account_id;
-});
-
-const getClaudeUserId = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const claudeJsonPath = path.join(homedir(), ".claude.json");
-  const claudeJson = yield* Effect.flatMap(
-    fileSystem.readFileString(claudeJsonPath),
-    Schema.decodeEffect(Schema.fromJsonString(ClaudeJsonSchema)),
+const readIdentityFile = (fileSystem: FileSystem.FileSystem, filePath: string) =>
+  fileSystem.readFileString(filePath).pipe(
+    Effect.asSome,
+    Effect.catchTags({
+      PlatformError: (cause) =>
+        isNotFoundError(cause)
+          ? Effect.succeed(Option.none<string>())
+          : Effect.fail(new TelemetryIdentityReadError({ filePath, cause })),
+    }),
   );
-
-  return claudeJson.userID;
-});
 
 const upsertAnonymousId = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const { anonymousIdPath } = yield* ServerConfig;
+  const { anonymousIdPath } = yield* ServerConfig.ServerConfig;
 
-  const anonymousId = yield* fileSystem.readFileString(anonymousIdPath).pipe(
-    Effect.catch(() =>
-      Effect.gen(function* () {
-        const randomId = yield* Random.nextUUIDv4;
-        yield* fileSystem.writeFileString(anonymousIdPath, randomId);
-        return randomId;
-      }),
+  const existing = yield* readIdentityFile(fileSystem, anonymousIdPath);
+  if (Option.isSome(existing)) {
+    return existing.value;
+  }
+
+  const anonymousId = yield* SecureRandom.SecureRandom.pipe(
+    Effect.flatMap((crypto) => crypto.uuidV4()),
+    Effect.mapError(
+      (cause) =>
+        new TelemetryAnonymousIdGenerationError({
+          filePath: anonymousIdPath,
+          cause,
+        }),
+    ),
+  );
+  yield* writeFileStringAtomically({ filePath: anonymousIdPath, contents: anonymousId }).pipe(
+    Effect.mapError(
+      (cause) =>
+        new TelemetryAnonymousIdPersistenceError({
+          filePath: anonymousIdPath,
+          cause,
+        }),
     ),
   );
 
@@ -76,29 +133,32 @@ const upsertAnonymousId = Effect.gen(function* () {
 });
 
 /**
- * getTelemetryIdentifier - Users are "identified" by finding the first match of the following, then hashing the value.
- * 1. ~/.codex/auth.json tokens.account_id
- * 2. ~/.claude.json userID
- * 3. ~/.t3/telemetry/anonymous-id
+ * `distinctId` and `installId` are the same hash of a random id kept in the state
+ * directory. Identity never comes from a provider's sign-in files or account. Both
+ * names are sent because the ingest side reads each. Null disables telemetry.
  */
-export const getTelemetryIdentifier = Effect.gen(function* () {
-  const codexAccountId = yield* Effect.result(getCodexAccountId);
-  if (codexAccountId._tag === "Success") {
-    return yield* hash(codexAccountId.success);
-  }
-
-  const claudeUserId = yield* Effect.result(getClaudeUserId);
-  if (claudeUserId._tag === "Success") {
-    return yield* hash(claudeUserId.success);
-  }
-
-  const anonymousId = yield* Effect.result(upsertAnonymousId);
-  if (anonymousId._tag === "Success") {
-    return yield* hash(anonymousId.success);
-  }
-
-  return null;
-}).pipe(
-  Effect.tapError((error) => Effect.logWarning("Failed to get identifier", { cause: error })),
-  Effect.orElseSucceed(() => null),
+export const getTelemetryIdentity = upsertAnonymousId.pipe(
+  Effect.map(hashTelemetryId),
+  Effect.catch((error) => logTelemetryIdentityError(error).pipe(Effect.as(null))),
+  Effect.map((installId) => ({ distinctId: installId, installId })),
+  Effect.withSpan("getTelemetryIdentity"),
 );
+
+/**
+ * The owner the server can read without a client: the linked T3 Connect
+ * account. Clients add `connect` and `device` owners when they connect.
+ */
+export const getServerOwners = Effect.gen(function* () {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const connectUser = yield* secrets.get(CLOUD_LINKED_USER_ID).pipe(
+    Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))),
+    Effect.catch((cause) =>
+      Effect.logWarning("Failed to read the linked T3 Connect account for telemetry", {
+        errorTag: cause._tag,
+      }).pipe(Effect.as(Option.none<string>())),
+    ),
+  );
+  return Option.isSome(connectUser) && connectUser.value.trim() !== ""
+    ? [{ source: "connect", ownerId: hashTelemetryId(connectUser.value) } satisfies TelemetryOwner]
+    : [];
+}).pipe(Effect.withSpan("getServerOwners"));

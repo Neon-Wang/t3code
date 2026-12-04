@@ -1,5 +1,15 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import type { DesktopSshPasswordPromptRequest } from "@t3tools/contracts";
-import { useEffect, useId, useRef, useState } from "react";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Cause from "effect/Cause";
+import { msg, T, useGT, Var } from "gt-react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
+
+import { m } from "../../i18n/messages";
+
+import { useDeadlinePassed } from "../../hooks/useDeadline";
+import { useNowSecond } from "../../hooks/useNowSecond";
 
 import { Button } from "../ui/button";
 import {
@@ -22,118 +32,119 @@ function formatRemainingSeconds(seconds: number): string {
 }
 
 function getPromptErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : "SSH password prompt failed.";
+  const message = thrownErrorMessage(error, m) ?? m(msg("SSH verification prompt failed."));
   return message.includes("expired") || message.includes("no longer pending")
-    ? "This SSH password prompt expired. Try connecting again."
+    ? m(msg("This SSH verification prompt expired. Try connecting again."))
     : message;
 }
 
+let promptQueue: readonly DesktopSshPasswordPromptRequest[] = [];
+const promptQueueListeners = new Set<() => void>();
+
+function setPromptQueue(next: readonly DesktopSshPasswordPromptRequest[]) {
+  promptQueue = next;
+  for (const listener of promptQueueListeners) listener();
+}
+
+/**
+ * Queues the desktop's SSH password prompts for the life of the page, so a prompt
+ * that arrives while no dialog is mounted still waits for one.
+ */
+export function startSshPasswordPromptQueue(): () => void {
+  const bridge = window.desktopBridge;
+  if (!bridge) return () => undefined;
+  const stopPrompts = bridge.onSshPasswordPrompt((request) => {
+    if (promptQueue.some((queued) => queued.requestId === request.requestId)) return;
+    setPromptQueue([...promptQueue, request]);
+  });
+  const stopSettled = bridge.onSshPasswordPromptSettled(removeSshPasswordPrompt);
+  return () => {
+    stopPrompts();
+    stopSettled();
+  };
+}
+
+function subscribePromptQueue(listener: () => void): () => void {
+  promptQueueListeners.add(listener);
+  return () => {
+    promptQueueListeners.delete(listener);
+  };
+}
+
+const readPromptQueue = () => promptQueue;
+
+function removeSshPasswordPrompt(requestId: string) {
+  if (!promptQueue.some((request) => request.requestId === requestId)) return;
+  setPromptQueue(promptQueue.filter((request) => request.requestId !== requestId));
+}
+
 export function SshPasswordPromptDialog() {
-  const [queue, setQueue] = useState<readonly DesktopSshPasswordPromptRequest[]>([]);
+  const queue = useSyncExternalStore(subscribePromptQueue, readPromptQueue, readPromptQueue);
+  const currentRequest = queue[0] ?? null;
+
+  if (!currentRequest) {
+    return null;
+  }
+
+  return <ActiveSshPasswordPrompt key={currentRequest.requestId} request={currentRequest} />;
+}
+
+function ActiveSshPasswordPrompt({
+  request,
+}: {
+  readonly request: DesktopSshPasswordPromptRequest;
+}) {
+  const gt = useGT();
   const [password, setPassword] = useState("");
   const [isResponding, setIsResponding] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
   const [responseError, setResponseError] = useState<string | null>(null);
-  const currentRequest = queue[0] ?? null;
   const inputRef = useRef<HTMLInputElement | null>(null);
   const isRespondingRef = useRef(false);
   const formId = useId();
 
-  useEffect(() => {
-    const bridge = window.desktopBridge;
-    if (!bridge?.onSshPasswordPrompt) {
-      return;
-    }
-
-    return bridge.onSshPasswordPrompt((request) => {
-      setQueue((currentQueue) => [...currentQueue, request]);
-    });
-  }, []);
-
-  useEffect(() => {
-    setPassword("");
-    setResponseError(null);
-    if (!currentRequest) {
-      return;
-    }
-
-    setNow(Date.now());
-    const frame = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [currentRequest]);
-
-  useEffect(() => {
-    if (!currentRequest) {
-      return;
-    }
-
-    const interval = window.setInterval(() => {
-      setNow(Date.now());
-    }, 1_000);
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [currentRequest]);
-
-  const expiresAtMs = currentRequest ? Date.parse(currentRequest.expiresAt) : Number.NaN;
-  const remainingMs = Number.isFinite(expiresAtMs) ? Math.max(0, expiresAtMs - now) : null;
-  const isExpired = remainingMs !== null && remainingMs <= 0;
+  const expiresAtMs = Date.parse(request.expiresAt);
+  const now = useNowSecond();
+  const isExpired = useDeadlinePassed(Number.isFinite(expiresAtMs) ? expiresAtMs : null);
+  const remainingMs = Number.isFinite(expiresAtMs)
+    ? isExpired
+      ? 0
+      : Math.max(0, expiresAtMs - now)
+    : null;
   const remainingSeconds = remainingMs === null ? null : Math.ceil(remainingMs / 1_000);
   const remainingLabel =
     remainingSeconds === null ? null : formatRemainingSeconds(remainingSeconds);
-
-  useEffect(() => {
-    if (isExpired) {
-      setResponseError("This SSH password prompt expired. Try connecting again.");
-    }
-  }, [isExpired]);
-
-  const removeCurrentPrompt = (requestId: string) => {
-    setQueue((currentQueue) =>
-      currentQueue[0]?.requestId === requestId ? currentQueue.slice(1) : currentQueue,
-    );
-    setPassword("");
-    setResponseError(null);
-  };
+  const visibleResponseError = isExpired
+    ? gt`This SSH verification prompt expired. Try connecting again.`
+    : responseError;
 
   const respond = async (nextPassword: string | null) => {
-    if (!currentRequest || isRespondingRef.current) {
+    if (isRespondingRef.current) {
       return;
     }
 
-    const requestId = currentRequest.requestId;
+    const requestId = request.requestId;
     if (nextPassword !== null && isExpired) {
-      setResponseError("This SSH password prompt expired. Try connecting again.");
+      setResponseError(gt`This SSH verification prompt expired. Try connecting again.`);
       return;
     }
 
     isRespondingRef.current = true;
     setIsResponding(true);
     setResponseError(null);
-    try {
-      await window.desktopBridge?.resolveSshPasswordPrompt(requestId, nextPassword);
-      removeCurrentPrompt(requestId);
-    } catch (error) {
-      if (nextPassword === null) {
-        removeCurrentPrompt(requestId);
-      } else {
-        setResponseError(getPromptErrorMessage(error));
-      }
-    } finally {
-      isRespondingRef.current = false;
-      setIsResponding(false);
+    const result = await settlePromise(async () =>
+      window.desktopBridge?.resolveSshPasswordPrompt(requestId, nextPassword),
+    );
+    if (AsyncResult.isSuccess(result) || nextPassword === null) {
+      removeSshPasswordPrompt(requestId);
+    } else {
+      setResponseError(getPromptErrorMessage(Cause.squash(result.cause)));
     }
+    isRespondingRef.current = false;
+    setIsResponding(false);
   };
 
   const dismissExpiredPrompt = () => {
-    if (currentRequest) {
-      removeCurrentPrompt(currentRequest.requestId);
-    }
+    removeSshPasswordPrompt(request.requestId);
   };
 
   const cancelPrompt = () => {
@@ -144,27 +155,34 @@ export function SshPasswordPromptDialog() {
     void respond(null);
   };
 
-  const target = currentRequest ? describeSshTarget(currentRequest) : null;
+  const target = describeSshTarget(request);
 
   return (
     <Dialog
-      open={currentRequest !== null}
+      open
       onOpenChange={(open) => {
         if (!open) {
           cancelPrompt();
         }
       }}
     >
-      <DialogPopup className="max-w-md" showCloseButton={false}>
+      <DialogPopup className="max-w-md" initialFocus={inputRef} showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>SSH Password Required</DialogTitle>
+          <DialogTitle>
+            <T>SSH verification required</T>
+          </DialogTitle>
           <DialogDescription>
-            T3 needs your SSH password to connect to{" "}
-            {target ? <code>{target}</code> : "the remote host"}. The password is passed to the
-            local SSH process for this connection attempt and is not saved by T3 Code.
+            <T>
+              Enter the password or verification code required by{" "}
+              <code>
+                <Var>{target}</Var>
+              </code>
+              . T3 Code passes your response to the local SSH process and keeps it in memory to
+              reuse for this host. T3 Code does not write it to disk.
+            </T>
           </DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-3" scrollFade={false}>
+        <DialogPanel scrollFade={false}>
           <form
             className="space-y-3"
             id={formId}
@@ -175,7 +193,7 @@ export function SshPasswordPromptDialog() {
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-foreground">{currentRequest?.prompt}</p>
+                <p className="text-sm font-medium text-foreground">{request.prompt}</p>
                 {remainingLabel ? (
                   <span
                     className={
@@ -184,7 +202,7 @@ export function SshPasswordPromptDialog() {
                         : "shrink-0 text-xs text-muted-foreground"
                     }
                   >
-                    {isExpired ? "Expired" : remainingLabel}
+                    {isExpired ? gt`Expired` : remainingLabel}
                   </span>
                 ) : null}
               </div>
@@ -198,21 +216,24 @@ export function SshPasswordPromptDialog() {
                 onChange={(event) => setPassword(event.target.value)}
               />
             </div>
-            {responseError ? (
-              <p className="text-sm text-destructive">{responseError}</p>
+            {visibleResponseError ? (
+              <p className="text-sm text-destructive">{visibleResponseError}</p>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Use SSH keys to avoid repeated password prompts on new SSH sessions.
+                <T>
+                  SSH keys may replace a password, but your server can still require a verification
+                  code.
+                </T>
               </p>
             )}
           </form>
         </DialogPanel>
         <DialogFooter>
           <Button disabled={isResponding} type="button" variant="outline" onClick={cancelPrompt}>
-            {isExpired ? "Dismiss" : "Cancel"}
+            {isExpired ? gt`Dismiss` : gt`Cancel`}
           </Button>
           <Button disabled={isResponding || isExpired} form={formId} type="submit">
-            Continue
+            <T>Continue</T>
           </Button>
         </DialogFooter>
       </DialogPopup>

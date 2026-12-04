@@ -1,0 +1,83 @@
+name: Dev Android APK (arm64, unsigned preview)
+
+# Fork-local Android build, run on pushes to the rebuild branch (a dispatch-only workflow
+# would need to exist on the default branch). Gradle signs release with the template's debug
+# key; the maintainer re-signs it with the preview key locally, so no signing secret lives here.
+on:
+  push:
+    branches:
+      - feat/upstream-rebuild-1128
+    paths:
+      - apps/mobile/**
+      - packages/client-runtime/**
+      - packages/contracts/**
+      - packages/shared/**
+      - .github/workflows/dev-android-apk.yml
+
+concurrency:
+  group: dev-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  apk:
+    if: github.repository == 'Neon-Wang/t3code'
+    name: Android arm64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      APP_VARIANT: preview
+      T3CODE_MOBILE_UPDATES_ENABLED: "0"
+      EXPO_NO_GIT_STATUS: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Install build dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/mobile... --filter=@t3tools/scripts...
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # T3 Connect needs the public relay and Clerk identifiers at build time (no secrets).
+      - name: Enable T3 Connect against the production relay
+        run: cp .env.example .env
+
+      - name: Generate the native project
+        working-directory: apps/mobile
+        run: npx expo prebuild --clean --platform android
+
+      - name: Build release APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Record artifact identity
+        run: |
+          set -euo pipefail
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p release
+          cp "$apk" "release/T3-Code-android-arm64-${GITHUB_SHA::10}-unsigned-preview.apk"
+          (cd release && sha256sum *.apk | tee SHA256SUMS.txt)
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t3code-dev-android-arm64
+          path: release/
+          retention-days: 14
