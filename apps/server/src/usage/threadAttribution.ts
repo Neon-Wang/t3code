@@ -2,6 +2,8 @@ import {
   UsageReadError,
   type ProjectId,
   type ThreadId,
+  type UsageDay,
+  type UsageProjectDay,
   type UsageThreadCost,
 } from "@t3tools/contracts";
 import { totalTokens, type UsageRecord } from "@t3tools/provider-core/server/usage";
@@ -65,6 +67,21 @@ export function threadAttribution(
     string,
     UsageThreadCost & { costUsd: number; tokens: number; hasPrice: boolean }
   >();
+  type SourceTotals = {
+    provider: UsageRecord["provider"];
+    sourcePath: string;
+    costUsd: number;
+    tokens: number;
+    hasPrice: boolean;
+  };
+  const projectDays = new Map<
+    string,
+    Omit<UsageProjectDay, "sources"> & {
+      costUsd: number;
+      tokens: number;
+      sources: Map<string, SourceTotals>;
+    }
+  >();
   const sessions = new Map<
     string,
     Omit<UsageThreadCost, "costUsd" | "tokens" | "hasPrice"> | null
@@ -110,7 +127,7 @@ export function threadAttribution(
   }
   return {
     includes: (record: UsageRecord, source: string) => groupFor(record, source) !== null,
-    add(record: UsageRecord, source: string, costUsd: number, hasPrice: boolean) {
+    add(record: UsageRecord, source: string, day: UsageDay, costUsd: number, hasPrice: boolean) {
       const group = groupFor(record, source);
       if (!group) return;
       const rowKey = `${source}\0${group.provider}\0${group.lineage.at(-1)?.id ?? group.unmappable}\0${group.agent ?? ""}`;
@@ -121,8 +138,42 @@ export function threadAttribution(
       }
       row.hasPrice ||= hasPrice;
       row.costUsd += costUsd;
-      row.tokens += totalTokens(record.totals);
+      const tokens = totalTokens(record.totals);
+      row.tokens += tokens;
+
+      const projectKey = `${day}\0${group.projectId ?? ""}`;
+      let projectDay = projectDays.get(projectKey);
+      if (!projectDay) {
+        projectDay = {
+          day,
+          projectId: group.projectId,
+          projectTitle: group.projectTitle,
+          costUsd: 0,
+          tokens: 0,
+          sources: new Map(),
+        };
+        projectDays.set(projectKey, projectDay);
+      }
+      projectDay.costUsd += costUsd;
+      projectDay.tokens += tokens;
+      const sourceKey = `${group.provider}\0${source}`;
+      let sourceTotals = projectDay.sources.get(sourceKey);
+      if (!sourceTotals) {
+        sourceTotals = {
+          provider: group.provider,
+          sourcePath: source,
+          costUsd: 0,
+          tokens: 0,
+          hasPrice: false,
+        };
+        projectDay.sources.set(sourceKey, sourceTotals);
+      }
+      sourceTotals.costUsd += costUsd;
+      sourceTotals.tokens += tokens;
+      sourceTotals.hasPrice ||= hasPrice;
     },
     rows: () => [...rows.values()],
+    projectDays: () =>
+      [...projectDays.values()].map((row) => ({ ...row, sources: [...row.sources.values()] })),
   };
 }

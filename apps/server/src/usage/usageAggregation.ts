@@ -53,6 +53,7 @@ const QUARTER_HOUR_MS = 15 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
 interface MutableBucket {
+  day: UsageDay;
   source: string;
   totals: { -readonly [K in keyof UsageTokenTotals]: number };
   costUsd: number;
@@ -73,6 +74,7 @@ export interface AggregateOptions {
   readonly onContribution?: (
     record: UsageRecord,
     source: string,
+    day: UsageDay,
     costUsd: number,
     hasPrice: boolean,
   ) => void;
@@ -348,6 +350,7 @@ export class UsageAggregator {
     this.#options.onContribution?.(
       record,
       bucket.source,
+      bucket.day,
       priced.costUsd,
       priced.costSource !== "unpriced",
     );
@@ -429,6 +432,7 @@ export class UsageAggregator {
     let bucket = this.#buckets.get(key);
     if (bucket === undefined) {
       bucket = {
+        day: day as UsageDay,
         source,
         totals: { ...EMPTY_TOTALS },
         costUsd: 0,
@@ -466,7 +470,7 @@ export class UsageAggregator {
       const ultrafastCostUsd = roundUsd(bucket.ultrafastCostUsd);
       const speedPremiumUsd = roundUsd(bucket.speedPremiumUsd);
       buckets.push({
-        day: day as UsageDay,
+        day: bucket.day,
         ...(hourStart === "" ? {} : { hourStart }),
         provider: provider as UsageBucket["provider"],
         model,
