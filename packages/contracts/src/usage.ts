@@ -159,6 +159,25 @@ export const UsageThreadCost = Schema.Struct({
 });
 export type UsageThreadCost = typeof UsageThreadCost.Type;
 
+const UsageProjectDay = Schema.Struct({
+  day: UsageDay,
+  projectId: Schema.NullOr(ProjectId),
+  projectTitle: Schema.String,
+  costUsd: Schema.Number,
+  tokens: NonNegativeInt,
+  // Source subtotals let the client apply the same deduplication and filters as threadCosts.
+  sources: Schema.Array(
+    Schema.Struct({
+      provider: UsageProviderKind,
+      sourcePath: Schema.String,
+      costUsd: Schema.Number,
+      tokens: NonNegativeInt,
+      hasPrice: Schema.Boolean,
+    }),
+  ),
+});
+export type UsageProjectDay = typeof UsageProjectDay.Type;
+
 export const UsageSummaryInput = Schema.Struct({
   threadBreakdown: Schema.optional(Schema.Struct({ threadId: Schema.optionalKey(ThreadId) })),
   sinceDay: UsageDay,
@@ -192,6 +211,7 @@ export const UsageSummary = Schema.Struct({
   sinceDay: UsageDay,
   untilDay: UsageDay,
   threadCosts: Schema.optionalKey(Schema.Array(UsageThreadCost)),
+  projectDays: Schema.optionalKey(Schema.Array(UsageProjectDay)),
   buckets: ForwardCompatibleArray(UsageBucket),
   sources: ForwardCompatibleArray(UsageSource),
   pricing: UsagePricing,

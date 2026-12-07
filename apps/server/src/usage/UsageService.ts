@@ -456,15 +456,15 @@ export const make = Effect.gen(function* () {
         const directories = yield* Effect.forEach(
           yield* usageInstances(driver, settings),
           (instance) =>
-          reader.directories(instance, { awaitRefresh }).pipe(
-            Effect.map((dirs) =>
-              dirs.map((dir) => ({
-                ...dir,
-                instanceId: instance.instanceId,
-                configured: instance.configured,
-              })),
+            reader.directories(instance, { awaitRefresh }).pipe(
+              Effect.map((dirs) =>
+                dirs.map((dir) => ({
+                  ...dir,
+                  instanceId: instance.instanceId,
+                  configured: instance.configured,
+                })),
+              ),
             ),
-          ),
         );
         return {
           provider: reader.provider,
@@ -505,7 +505,14 @@ export const make = Effect.gen(function* () {
     );
     sources.push({ provider: "grok", format: grokUsageFormat, directories: grokDirectories });
     for (const { provider, format, directories } of sources) {
-      for (const { dir: directory, fileName, refreshing, instanceId, configured, explicitDirectory } of directories) {
+      for (const {
+        dir: directory,
+        fileName,
+        refreshing,
+        instanceId,
+        configured,
+        explicitDirectory,
+      } of directories) {
         if (refreshing) {
           const key = `${provider}\0${directory}`;
           const seen = owners.has(key);
@@ -1360,7 +1367,10 @@ export const make = Effect.gen(function* () {
       timeZone: input.timeZone,
       sinceDay: input.sinceDay,
       untilDay: input.untilDay,
-      ...(attribution && { threadCosts: attribution.rows() }),
+      ...(attribution && {
+        threadCosts: attribution.rows(),
+        projectDays: attribution.projectDays(),
+      }),
       buckets: aggregated.buckets.map((bucket) => ({
         ...bucket,
         instanceId: ownerBySource.get(`${bucket.provider}\0${bucket.sourcePath}`)!,

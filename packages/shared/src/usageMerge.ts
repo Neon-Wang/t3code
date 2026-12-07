@@ -2,6 +2,7 @@ import {
   USAGE_MERGE_COMPATIBLE_SINCE,
   type EnvironmentId,
   type ThreadId,
+  type UsageProjectDay,
   type UsageThreadCost,
   type ProviderInstanceId,
   type ServerSettings,
@@ -109,7 +110,18 @@ export interface UsageGroup {
   records: number;
 }
 
+type MergedProjectDay = {
+  day: string;
+  environmentId: EnvironmentId | null;
+  projectId: UsageProjectDay["projectId"];
+  projectTitle: string;
+  costUsd: number;
+  tokens: number;
+  hasPrice: boolean;
+};
+
 export interface MergedUsage {
+  readonly projectDays?: readonly Readonly<MergedProjectDay>[];
   readonly threadCosts?: readonly (UsageThreadCost & { environmentId: EnvironmentId })[];
 
   readonly instances: readonly UsageGroup[];
@@ -449,6 +461,45 @@ export function mergeUsage(
     (environment) => environment.summary.threadCosts !== undefined,
   );
   const threadCosts: (UsageThreadCost & { environmentId: EnvironmentId })[] = [];
+  const hasProjectDays = current.some(
+    (environment) => environment.summary.projectDays !== undefined,
+  );
+  const projectDays = new Map<string, MergedProjectDay>();
+  const environmentsByProjectTitle = new Map<string, Set<EnvironmentId>>();
+  const labels = new Map(current.map(({ environmentId, label }) => [environmentId, label]));
+  const addProjectDay = (
+    day: string,
+    environmentId: EnvironmentId,
+    projectId: UsageProjectDay["projectId"],
+    projectTitle: string,
+    costUsd: number,
+    tokens: number,
+    hasPrice: boolean,
+  ) => {
+    const projectEnvironment = projectId === null ? null : environmentId;
+    const key = JSON.stringify([day, projectEnvironment, projectId]);
+    let row = projectDays.get(key);
+    if (!row) {
+      row = {
+        day,
+        environmentId: projectEnvironment,
+        projectId,
+        projectTitle,
+        costUsd: 0,
+        tokens: 0,
+        hasPrice: false,
+      };
+      projectDays.set(key, row);
+      if (projectId !== null) {
+        const environments = environmentsByProjectTitle.get(projectTitle) ?? new Set();
+        environments.add(environmentId);
+        environmentsByProjectTitle.set(projectTitle, environments);
+      }
+    }
+    row.costUsd += costUsd;
+    row.tokens += tokens;
+    row.hasPrice ||= hasPrice;
+  };
   const instances = new Map<string, UsageGroup>();
   const tags = new Map<string, UsageGroup>();
   const selectedInstances = new Set(filter?.instances);
@@ -497,7 +548,7 @@ export function mergeUsage(
       identities.set(id, result);
       return result;
     };
-    if (environment.summary.threadCosts) {
+    if (environment.summary.threadCosts || environment.summary.projectDays) {
       const sources = new Set(
         environment.summary.sources
           .filter(
@@ -509,9 +560,23 @@ export function mergeUsage(
             (source) => `${source.fingerprint.provider}\0${source.fingerprint.resolvedHomePath}`,
           ),
       );
-      for (const row of environment.summary.threadCosts)
+      for (const row of environment.summary.threadCosts ?? [])
         if (sources.has(`${row.provider}\0${row.sourcePath}`))
           threadCosts.push({ ...row, environmentId: environment.environmentId });
+      for (const row of environment.summary.projectDays ?? []) {
+        for (const source of row.sources) {
+          if (!sources.has(`${source.provider}\0${source.sourcePath}`)) continue;
+          addProjectDay(
+            row.day,
+            environment.environmentId,
+            row.projectId,
+            row.projectTitle,
+            source.costUsd,
+            source.tokens,
+            source.hasPrice,
+          );
+        }
+      }
     }
     const { buckets, sessionsByProvider } = ownedContribution(
       environment,
@@ -543,11 +608,21 @@ export function mergeUsage(
       if (!selected) continue;
       const tokens = bucketTokens(bucket);
       // An old server or a supplemental partial-scan cell has no reconcilable thread detail.
-      if (
-        hasThreadCosts &&
-        (!environment.summary.threadCosts ||
-          supplementalBucketsByEnvironment.get(environment.environmentId)?.has(bucket))
-      ) {
+      const supplemental = supplementalBucketsByEnvironment
+        .get(environment.environmentId)
+        ?.has(bucket);
+      if (hasProjectDays && (!environment.summary.projectDays || supplemental)) {
+        addProjectDay(
+          bucket.day,
+          environment.environmentId,
+          null,
+          "",
+          bucket.costUsd,
+          tokens,
+          bucket.unpricedRecords < bucket.records,
+        );
+      }
+      if (hasThreadCosts && (!environment.summary.threadCosts || supplemental)) {
         threadCosts.push({
           environmentId: environment.environmentId,
           provider: bucket.provider,
@@ -718,6 +793,14 @@ export function mergeUsage(
 
   return {
     ...(hasThreadCosts && { threadCosts }),
+    ...(hasProjectDays && {
+      projectDays: [...projectDays.values()].map((row) =>
+        row.environmentId !== null &&
+        (environmentsByProjectTitle.get(row.projectTitle)?.size ?? 0) > 1
+          ? { ...row, projectTitle: `${row.projectTitle} (${labels.get(row.environmentId)})` }
+          : row,
+      ),
+    }),
     costUsd,
     uncachedInputTokens,
     cachedInputTokens,

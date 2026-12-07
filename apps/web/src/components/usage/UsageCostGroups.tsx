@@ -24,6 +24,7 @@ export interface UsageBreakdownRow {
   readonly provider?: UsageProviderKind | null | undefined;
   readonly costUsd: number;
   readonly tokens: number;
+  readonly hasPrice?: boolean;
 }
 
 function valueOf(row: { costUsd: number; tokens: number }, metric: UsageBreakdownMetric) {
@@ -99,18 +100,23 @@ export function UsageBreakdownTable({
   nameLabel,
   metric,
   fallbackLabel,
+  shareOfTotal = false,
 }: {
   readonly rows: readonly UsageBreakdownRow[];
   readonly nameLabel: ReactNode;
   readonly metric: UsageBreakdownMetric;
   readonly fallbackLabel: string;
+  readonly shareOfTotal?: boolean;
 }) {
+  const gt = useGT();
   const locale = useLocale();
   const ranked = rows.toSorted(
     (a, b) => valueOf(b, metric) - valueOf(a, metric) || a.label.localeCompare(b.label),
   );
   const total = ranked.reduce((sum, row) => sum + valueOf(row, metric), 0);
-  const peak = ranked.reduce((max, row) => Math.max(max, valueOf(row, metric)), 0);
+  const peak = shareOfTotal
+    ? total
+    : ranked.reduce((max, row) => Math.max(max, valueOf(row, metric)), 0);
   return (
     <table className="w-full text-sm">
       <BreakdownHead nameLabel={nameLabel} />
@@ -135,7 +141,9 @@ export function UsageBreakdownTable({
                   </div>
                   <ShareBar value={value} peak={peak} color={color} />
                 </td>
-                <td className="py-2.5 pl-6 text-foreground">{formatUsd(row.costUsd, locale)}</td>
+                <td className="py-2.5 pl-6 text-foreground">
+                  {row.hasPrice === false ? gt`Unpriced` : formatUsd(row.costUsd, locale)}
+                </td>
                 <td className="hidden py-2.5 pl-6 sm:table-cell">
                   {total > 0 ? formatPercent(value / total) : ""}
                 </td>

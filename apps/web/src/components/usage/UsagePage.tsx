@@ -83,6 +83,7 @@ import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
+import { UsageProjectShare } from "./UsageProjectShare";
 import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
 import { UsageShareBar } from "./UsageShareBar";
 import {
@@ -216,6 +217,10 @@ export function UsagePage() {
   const instanceFilter = { instances: preferences.instances, tags: preferences.tags };
   const { days: windowDays, window } = windowSelection;
   const isPast24Hours = windowDays === 1;
+  const usageInput =
+    breakdown === "projects" || breakdown === "threads"
+      ? { ...window, threadBreakdown: {} }
+      : window;
   const {
     merged: answeredUsage,
     environments,
@@ -223,19 +228,12 @@ export function UsagePage() {
     shown,
     isPartial,
     refresh,
-  } = useUsage(
-    breakdown === "projects" || breakdown === "threads"
-      ? { ...window, threadBreakdown: {} }
-      : window,
-    selectedEnvironmentIds,
-    hiddenProviders,
-    instanceFilter,
-  );
+  } = useUsage(usageInput, selectedEnvironmentIds, hiddenProviders, instanceFilter);
   const merged = shown?.merged ?? answeredUsage;
   const shownWindow = shown?.window ?? window;
   const shownHourly = shownWindow.resolution === "hour";
   const refreshingUsage = isRefreshing && !showingLimits;
-  const showingKept = shown !== null && shown.window !== window;
+  const showingKept = shown !== null && shown.window !== usageInput;
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const presentationsWithProviders = useAtomValue(
     environmentPresentations.presentationsWithProvidersAtom,
@@ -747,6 +745,10 @@ function UsageOverview({
     0,
   );
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
+  const wantsProjectShare = breakdown === "projects" && !shownHourly;
+  const oldBreakdownServer = selectedEnvironments.some(
+    ({ summary }) => summary && (wantsProjectShare ? !summary.projectDays : !summary.threadCosts),
+  );
 
   return (
     <div aria-busy={loadingPartial} className="flex flex-col gap-6">
@@ -1011,14 +1013,18 @@ function UsageOverview({
 
         {breakdown === "threads" || breakdown === "projects" ? (
           <>
-            {selectedEnvironments.some((e) => e.summary && !e.summary.threadCosts) && (
+            {oldBreakdownServer && (
               <p className="py-2 text-xs text-muted-foreground">{gt`Server version too old`}</p>
             )}
-            <UsageCostGroups
-              groups={groupThreadCosts(merged.threadCosts ?? [], breakdown)}
-              metric={metric === "tokens" ? "tokens" : "cost"}
-              nameLabel={breakdown === "projects" ? gt`Project` : gt`Thread`}
-            />
+            {wantsProjectShare && !oldBreakdownServer && merged.projectDays ? (
+              <UsageProjectShare rows={merged.projectDays} days={days} />
+            ) : (
+              <UsageCostGroups
+                groups={groupThreadCosts(merged.threadCosts ?? [], breakdown)}
+                metric={metric}
+                nameLabel={breakdown === "projects" ? gt`Project` : gt`Thread`}
+              />
+            )}
           </>
         ) : breakdown === "instances" || breakdown === "tags" ? (
           <>
