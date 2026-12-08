@@ -54,7 +54,8 @@ export function useHomeProjectFilter(input: {
   const chip =
     input.scopes.some((scope) => !scope.archived) || groups.length > 0 ? (
       <Chip
-        label={label}
+        label={first && rest.length > 0 ? first.title : label}
+        badge={first && rest.length > 0 ? `+${rest.length}` : undefined}
         trailingIcon="chevron.down"
         selected={first !== undefined}
         accessibilityLabel={gt`Filter threads by project: ${{ selection: label }}`}
@@ -149,6 +150,31 @@ function HomeProjectFilterSheet(props: {
         className="flex-1"
       >
         <View className="gap-3 px-4 py-3">
+          {/* Above the list: the half-height sheet hides anything below the scroll view. */}
+          {deleted ? (
+            <Toast
+              message={gt`Deleted project group ${{ name: deleted.group.name }}`}
+              action={{
+                label: gt`Undo`,
+                onPress: () => {
+                  void updateGroups((current) =>
+                    current.some((group) => group.id === deleted.group.id)
+                      ? current
+                      : [
+                          ...current.slice(0, deleted.index),
+                          deleted.group,
+                          ...current.slice(deleted.index),
+                        ],
+                  ).then((result) => {
+                    if (result._tag === "Success") {
+                      setDeleted((notice) => (notice === deleted ? undefined : notice));
+                    }
+                  });
+                },
+              }}
+              onDismiss={() => setDeleted(undefined)}
+            />
+          ) : null}
           {first !== undefined ? (
             <>
               <View className="flex-row flex-wrap items-center gap-2">
@@ -309,32 +335,6 @@ function HomeProjectFilterSheet(props: {
           </View>
         </View>
       </ScrollView>
-      {deleted ? (
-        <View className="px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
-          <Toast
-            message={gt`Deleted project group ${{ name: deleted.group.name }}`}
-            action={{
-              label: gt`Undo`,
-              onPress: () => {
-                void updateGroups((current) =>
-                  current.some((group) => group.id === deleted.group.id)
-                    ? current
-                    : [
-                        ...current.slice(0, deleted.index),
-                        deleted.group,
-                        ...current.slice(deleted.index),
-                      ],
-                ).then((result) => {
-                  if (result._tag === "Success") {
-                    setDeleted((notice) => (notice === deleted ? undefined : notice));
-                  }
-                });
-              },
-            }}
-            onDismiss={() => setDeleted(undefined)}
-          />
-        </View>
-      ) : null}
     </Sheet>
   );
 }

@@ -14,6 +14,8 @@ const ChipGlass = withUniwind(GlassView, {
 
 export function Chip(props: {
   readonly label: string;
+  /** Short text kept whole after the label, which truncates first. */
+  readonly badge?: string;
   readonly selected?: boolean;
   readonly icon?: AppSymbolName;
   readonly trailingIcon?: AppSymbolName;
@@ -47,6 +49,17 @@ export function Chip(props: {
       >
         {props.label}
       </AppText>
+      {props.badge ? (
+        <AppText
+          textRole={small ? "caption" : "footnote"}
+          className={cn(
+            "shrink-0 font-t3-medium",
+            props.selected ? "text-primary-foreground" : "text-foreground-muted",
+          )}
+        >
+          {props.badge}
+        </AppText>
+      ) : null}
       {props.trailingIcon ? (
         <SymbolView name={props.trailingIcon} size={11} tintColorClassName={iconColor} />
       ) : null}
