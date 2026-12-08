@@ -75,10 +75,12 @@ import {
   ChevronDownIcon,
   FolderIcon,
   FolderPlusIcon,
+  FoldersIcon,
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -124,6 +126,18 @@ import {
   type SidebarProjectSnapshot,
 } from "../sidebarProjectGrouping";
 import { resolveProjectExpanded, useUiStateStore } from "../uiStateStore";
+import {
+  availableProjectKeys,
+  invertProjectSelection,
+  selectProjectScope,
+  toggleProjectSelection,
+} from "@t3tools/client-runtime/state/project-filter-groups";
+import {
+  ProjectFilterEditor,
+  ProjectFilterMenu,
+  ProjectScopeCheckbox,
+  type ProjectFilterEdit,
+} from "./sidebar/SidebarProjectFilterControls";
 import {
   getThreadKeysToDeselectAfterDelete,
   useThreadSelectionStore,
@@ -1095,6 +1109,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const environmentMachineById = useEnvironmentMachines();
   const projectGroupsRef = useRef(projectGroups);
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
+  const projectFilters = useUiStateStore((store) => store.sidebarProjectFilters);
+  const [projectFilterEdit, setProjectFilterEdit] = useState<ProjectFilterEdit | null>(null);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
   const [projectScopeMenuState, dispatchProjectScopeMenu] = useReducer(
     reduceSidebarProjectScopeMenuState,
@@ -1245,12 +1261,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
   const projectScopeKey = projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n");
+  const pickableKeys = new Set(scopeGroups.map((project) => project.projectKey));
+  const selectedProjectKeys = availableProjectKeys(projectScopeKeys, pickableKeys);
   const toggleProjectScopeKey = (key: string) =>
-    setProjectScopeKeys(
-      projectScopeKeys.includes(key)
-        ? projectScopeKeys.filter((candidate) => candidate !== key)
-        : [...projectScopeKeys, key],
-    );
+    setProjectScopeKeys(selectProjectScope(selectedProjectKeys, key, "toggle"));
+  const projectFilterItems = projectFilters.map((filter) => ({
+    value: `project-filter:${filter.id}`,
+    label: filter.name,
+    filter,
+    keys: availableProjectKeys(filter.projectKeys, pickableKeys),
+  }));
+  const projectFilterItemByValue = new Map(projectFilterItems.map((item) => [item.value, item]));
+  const openProjectFilterEditor = (edit: ProjectFilterEdit) => {
+    dispatchProjectScopeMenu({ type: "open-changed", open: false });
+    setProjectFilterEdit(edit);
+  };
   // The widened scope outlives the reveal, so it is written back to the persisted
   // scope. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single
@@ -1277,13 +1302,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (item) => item.value,
     projectScopeMenuState.open,
   );
+  const projectMenuItems = [...projectFilterItems, ...projectScopeItems];
   const selectedProjectScopeItem =
     projectScopeKeys.length > 1
       ? null
       : (projectScopeItems.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
         projectScopeItems.find((item) => item.value === "all")!);
   const filteredProjectScopeItems = filterSidebarProjectScopeItems({
-    items: projectScopeItems,
+    items: projectMenuItems,
     query: projectScopeMenuState.query,
     matches: (item, query) =>
       projectScopeFilter.contains(item, query, (candidate) => candidate.label),
@@ -3257,16 +3283,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      {projectFilterEdit ? (
+        <ProjectFilterEditor edit={projectFilterEdit} onClose={() => setProjectFilterEdit(null)} />
+      ) : null}
       <SidebarContent
         ref={sidebarContentRef}
+        data-thread-sidebar-content=""
         className="min-h-full"
         fixedHeader={
           <SidebarGroup className="z-[1]">
             <SidebarThreadHeader
-              hasProjects={projects.length > 0}
+              hasProjects={projects.length > 0 || projectFilters.length > 0}
               projectScope={
                 <Combobox
-                  items={projectScopeItems}
+                  items={projectMenuItems}
                   filteredItems={filteredProjectScopeItems}
                   autoHighlight
                   itemToStringLabel={(item) => item.label}
@@ -3287,7 +3317,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       return;
                     }
                     if (!item) return;
-                    if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+                    const filterItem = projectFilterItemByValue.get(item.value);
+                    if (filterItem) {
+                      if (filterItem.keys.length === 0) {
+                        eventDetails.cancel();
+                      } else if (
+                        eventDetails.event instanceof MouseEvent &&
+                        eventDetails.event.shiftKey
+                      ) {
+                        eventDetails.cancel();
+                        setProjectScopeKeys(
+                          toggleProjectSelection(selectedProjectKeys, filterItem.keys),
+                        );
+                      } else {
+                        setProjectScopeKeys(filterItem.keys);
+                      }
+                    } else if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
                       dispatchProjectScopeMenu({ type: "open-changed", open: false });
                       openAddProjectCommandPalette();
                     } else if (item.value === "all") {
@@ -3300,7 +3345,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       eventDetails.cancel();
                       toggleProjectScopeKey(item.value);
                     } else {
-                      setProjectScopeKeys([item.value]);
+                      setProjectScopeKeys(
+                        selectProjectScope(selectedProjectKeys, item.value, "replace"),
+                      );
                     }
                   }}
                 >
@@ -3388,9 +3435,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         }
                         if (event.ctrlKey || event.altKey || event.metaKey) return;
                         if (event.shiftKey && event.key === "Enter") {
-                          if (!project) return;
-                          event.preventDefault();
-                          toggleProjectScopeKey(project.projectKey);
+                          const filterItem = scopeKey
+                            ? projectFilterItemByValue.get(scopeKey)
+                            : undefined;
+                          if (filterItem) {
+                            event.preventDefault();
+                            if (filterItem.keys.length > 0) {
+                              setProjectScopeKeys(
+                                toggleProjectSelection(selectedProjectKeys, filterItem.keys),
+                              );
+                            }
+                          } else if (project) {
+                            event.preventDefault();
+                            toggleProjectScopeKey(project.projectKey);
+                          }
                           return;
                         }
                         if (
@@ -3408,11 +3466,109 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         })
                       }
                     />
+                    {selectedProjectKeys.length > 0 ? (
+                      <div
+                        className="flex shrink-0 flex-wrap items-center gap-1 px-2 pt-1"
+                        onMouseDown={(event) => event.preventDefault()}
+                      >
+                        {selectedProjectKeys.length > 1 ? (
+                          <span className="mr-auto px-1 text-xs text-muted-foreground">
+                            {gt`${{ count: selectedProjectKeys.length }} selected`}
+                          </span>
+                        ) : null}
+                        <Button
+                          size="compact"
+                          variant="ghost-muted"
+                          onClick={() =>
+                            setProjectScopeKeys(
+                              invertProjectSelection(selectedProjectKeys, pickableKeys),
+                            )
+                          }
+                        >
+                          <T>Invert selection</T>
+                        </Button>
+                        {selectedProjectKeys.length > 1 ? (
+                          <Button
+                            size="compact"
+                            variant="ghost-muted"
+                            onClick={() => setProjectScopeKeys([])}
+                          >
+                            <T>Clear</T>
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
                     <ComboboxEmpty>
                       <T>No matching projects.</T>
                     </ComboboxEmpty>
                     <ComboboxList aria-multiselectable>
-                      {(item: (typeof projectScopeItems)[number]) => {
+                      {(item: (typeof projectMenuItems)[number]) => {
+                        const filterItem = projectFilterItemByValue.get(item.value);
+                        if (filterItem) {
+                          const selectedCount = filterItem.keys.filter((key) =>
+                            selectedProjectKeys.includes(key),
+                          ).length;
+                          const isSelected =
+                            selectedCount > 0 && selectedCount === filterItem.keys.length;
+                          return (
+                            <Fragment key={item.value}>
+                              {item.value === filteredProjectScopeItems[0]?.value ? (
+                                <div
+                                  aria-hidden
+                                  className="px-2 py-1 text-xs font-medium text-muted-foreground"
+                                >
+                                  {gt`Project groups`}
+                                </div>
+                              ) : null}
+                              <ComboboxItem
+                                hideIndicator
+                                value={item}
+                                aria-label={item.label}
+                                aria-selected={isSelected}
+                                aria-disabled={filterItem.keys.length === 0 || undefined}
+                                selectedFill={false}
+                              >
+                                {filterItem.keys.length > 0 ? (
+                                  <ProjectScopeCheckbox
+                                    name={item.label}
+                                    checked={isSelected}
+                                    indeterminate={selectedCount > 0 && !isSelected}
+                                    onToggle={() =>
+                                      setProjectScopeKeys(
+                                        toggleProjectSelection(
+                                          selectedProjectKeys,
+                                          filterItem.keys,
+                                        ),
+                                      )
+                                    }
+                                  >
+                                    <FoldersIcon className="size-4" />
+                                  </ProjectScopeCheckbox>
+                                ) : (
+                                  <FoldersIcon className="size-4 opacity-50" />
+                                )}
+                                <span
+                                  className={cn(
+                                    "min-w-0 truncate text-sm",
+                                    filterItem.keys.length === 0 && "text-muted-foreground",
+                                  )}
+                                >
+                                  {item.label}
+                                </span>
+                                <ProjectFilterMenu
+                                  filter={filterItem.filter}
+                                  projectKeys={selectedProjectKeys}
+                                  onRename={() =>
+                                    openProjectFilterEditor({
+                                      kind: "rename",
+                                      filter: filterItem.filter,
+                                    })
+                                  }
+                                />
+                              </ComboboxItem>
+                            </Fragment>
+                          );
+                        }
                         if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
                           return (
                             <ComboboxItem key={item.value} hideIndicator value={item}>
@@ -3432,15 +3588,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             key={item.value}
                             hideIndicator
                             value={item}
+                            aria-label={item.label}
                             aria-selected={isSelected}
-                            // The icon badge marks selection; Base UI's single value would shade one row.
-                            data-selected={undefined}
+                            selectedFill={false}
                             onContextMenu={(event) => {
                               if (project) handleProjectSettings(event, project);
                             }}
                           >
-                            <ProjectScopeRowIcon isSelected={isSelected}>
-                              {project ? (
+                            {project ? (
+                              <ProjectScopeCheckbox
+                                name={item.label}
+                                checked={isSelected}
+                                onToggle={() => toggleProjectScopeKey(item.value)}
+                              >
                                 <ProjectFavicon
                                   project={project}
                                   fallbackProjects={groupIconFallbacks(
@@ -3449,10 +3609,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   )}
                                   className="size-4 shrink-0"
                                 />
-                              ) : (
+                              </ProjectScopeCheckbox>
+                            ) : (
+                              <ProjectScopeRowIcon isSelected={isSelected}>
                                 <FolderIcon className="size-4 shrink-0" />
-                              )}
-                            </ProjectScopeRowIcon>
+                              </ProjectScopeRowIcon>
+                            )}
                             <span className="min-w-0 truncate text-sm">{item.label}</span>
                             {project && showProjectEnvironments ? (
                               <ProjectEnvironmentBadge
@@ -3500,6 +3662,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         );
                       }}
                     </ComboboxList>
+                    {selectedProjectKeys[0] ? (
+                      <div className="shrink-0 border-t border-border/70 p-1">
+                        <Button
+                          variant="ghost-muted"
+                          size="compact"
+                          onClick={() => {
+                            const [first, ...rest] = selectedProjectKeys;
+                            if (first)
+                              openProjectFilterEditor({
+                                kind: "create",
+                                projectKeys: [first, ...rest],
+                              });
+                          }}
+                        >
+                          <T>Save selection as a group…</T>
+                        </Button>
+                      </div>
+                    ) : null}
                   </ComboboxPopup>
                 </Combobox>
               }

@@ -38,6 +38,12 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
+### Filter the sidebar by project
+
+On web and desktop, open **Projects** in the sidebar header. Click a project name to see just that project, use the checkboxes to select several, or choose **Invert selection** to see the other available projects.
+
+Choose **Save selection as a group…** to name the current selection, then select the group in the sidebar or use **Switch to project group…** in the command palette. Groups are saved on this client only.
+
 ### Hide a project or thread on this device
 
 On web and desktop, right-click a project folder or thread in the sidebar and choose **Hide project** or **Hide thread**. Hiding removes it from this client’s thread lists and searches. Unlike archiving a thread, hiding leaves its agent running. Links, inbox requests, and approvals still work, and hidden projects remain in the new-thread picker. Open **Settings → Hidden** to see or restore hidden items.

@@ -74,6 +74,7 @@ import {
   FileSearchIcon,
   FolderGit2Icon,
   FolderIcon,
+  FoldersIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
@@ -296,7 +297,13 @@ import {
   isPickableProjectMember,
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
-import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
+import {
+  buildSidebarProjectPickerEntries,
+  buildSidebarProjectSnapshots,
+} from "../sidebarProjectGrouping";
+import { availableProjectKeys } from "@t3tools/client-runtime/state/project-filter-groups";
+import { useThreadSelectionStore } from "../threadSelectionStore";
+import { useUiStateStore } from "../uiStateStore";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
@@ -544,6 +551,7 @@ function OpenCommandPaletteDialog(props: {
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
+  const projectFilters = useUiStateStore((state) => state.sidebarProjectFilters);
   const referenceThreadRef =
     pathname === "/pull-requests"
       ? environments.some((environment) => environment.serverConfig !== null)
@@ -1510,6 +1518,59 @@ function OpenCommandPaletteDialog(props: {
       icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
       addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
       groups: [{ value: NEW_THREAD_IN_GROUP, label: gt`Projects`, items: projectThreadItems }],
+    });
+  }
+
+  if (projectFilters.length > 0) {
+    const pickableKeys = new Set(
+      pickableProjectGroups(
+        buildSidebarProjectSnapshots(
+          {
+            projects: projects.filter(
+              (project) => !hidden.hiddenProject(project.environmentId, project.id),
+            ),
+            settings: clientSettings,
+            groupScratchProjects: true,
+            primaryEnvironmentId,
+            resolveEnvironmentLabel: (environmentId) =>
+              environmentLabelById.get(environmentId) ?? null,
+          },
+          messages,
+        ),
+      ).map((project) => project.projectKey),
+    );
+    actionItems.push({
+      kind: "submenu",
+      value: "action:switch-project-group",
+      searchTerms: ["projects", "group", "switch", "filter"],
+      title: gt`Switch to project group…`,
+      icon: <FoldersIcon className={ITEM_ICON_CLASS} />,
+      addonIcon: <FoldersIcon className={ADDON_ICON_CLASS} />,
+      groups: [
+        {
+          value: "project-filters",
+          label: gt`Project groups`,
+          items: projectFilters.map((filter) => {
+            const keys = availableProjectKeys(filter.projectKeys, pickableKeys);
+            return {
+              kind: "action",
+              value: `project-filter:${filter.id}`,
+              title: filter.name,
+              searchTerms: [filter.name],
+              icon: <FoldersIcon className={ITEM_ICON_CLASS} />,
+              disabled: keys.length === 0,
+              run: async () => {
+                useThreadSelectionStore.getState().clearSelection();
+                useUiStateStore.getState().setSidebarProjectScopeKeys(keys);
+                document
+                  .querySelector("[data-thread-sidebar-content]")
+                  ?.closest("[data-slot=scroll-area-viewport]")
+                  ?.scrollTo({ top: 0 });
+              },
+            };
+          }),
+        },
+      ],
     });
   }
 
