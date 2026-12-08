@@ -42,7 +42,7 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 
 On web and desktop, open **Projects** in the sidebar header. Click a project name to see just that project, use the checkboxes to select several, or choose **Invert selection** to see the other available projects.
 
-Choose **Save selection as a group…** to name the current selection, then select the group in the sidebar or use **Switch to project group…** in the command palette. Groups are saved on this client only.
+Choose **Save selection as a group…** to name the current selection, then select the group in the sidebar or use **Switch to project group…** in the command palette. The project filter in the mobile thread list supports the same actions; touch and hold a group to manage it. Each device keeps its own groups.
 
 ### Hide a project or thread on this device
 

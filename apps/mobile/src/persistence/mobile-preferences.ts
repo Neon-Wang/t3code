@@ -5,6 +5,11 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import {
+  decodeProjectFilterGroups,
+  encodeProjectFilterGroups,
+  type ProjectFilterGroupsPreference,
+} from "@t3tools/client-runtime/state/project-filter-groups";
 import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
 import {
   HostPressureDismissal,
@@ -73,7 +78,11 @@ const isHostPressureDismissal = Schema.is(HostPressureDismissal);
 
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
-  projectKey: Schema.NullOr(Schema.String),
+  projectKeys: Schema.Array(Schema.NonEmptyString),
+});
+const LegacyThreadListFilters = Schema.Struct({
+  environmentId: Schema.NullOr(EnvironmentId),
+  projectKey: Schema.NullOr(Schema.NonEmptyString),
 });
 export type ThreadListFilters = typeof ThreadListFilters.Type;
 
@@ -130,6 +139,7 @@ const PullRequestActivityVisibility = Schema.Struct({
 export type PullRequestActivityVisibility = typeof PullRequestActivityVisibility.Type;
 
 const isThreadListFilters = Schema.is(ThreadListFilters);
+const isLegacyThreadListFilters = Schema.is(LegacyThreadListFilters);
 const isPullRequestActivityVisibility = Schema.is(PullRequestActivityVisibility);
 const isWorkspaceSelections = Schema.is(WorkspaceSelections);
 const isPullRequestListPreferences = Schema.is(PullRequestListPreferences);
@@ -197,6 +207,7 @@ export interface Preferences {
   readonly threadListSnoozedShelfExpanded?: boolean;
   readonly threadListWorkingShelfExpanded?: boolean;
   readonly threadListFilters?: ThreadListFilters;
+  readonly projectFilterGroups?: ProjectFilterGroupsPreference;
   readonly pullRequestListFilters?: PullRequestListPreferences;
   readonly workspaceSelections?: WorkspaceSelections;
   readonly pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
@@ -292,6 +303,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     threadListSnoozedShelfExpanded?: boolean;
     threadListWorkingShelfExpanded?: boolean;
     threadListFilters?: ThreadListFilters;
+    projectFilterGroups?: ProjectFilterGroupsPreference;
     pullRequestListFilters?: PullRequestListPreferences;
     workspaceSelections?: WorkspaceSelections;
     pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
@@ -481,8 +493,19 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (typeof parsed.threadListWorkingShelfExpanded === "boolean") {
     preferences.threadListWorkingShelfExpanded = parsed.threadListWorkingShelfExpanded;
   }
-  if (isThreadListFilters(parsed.threadListFilters)) {
-    preferences.threadListFilters = parsed.threadListFilters;
+  const threadListFilters: unknown = parsed.threadListFilters;
+  if (isThreadListFilters(threadListFilters)) {
+    preferences.threadListFilters = threadListFilters;
+  } else if (isLegacyThreadListFilters(threadListFilters)) {
+    preferences.threadListFilters = {
+      environmentId: threadListFilters.environmentId,
+      projectKeys: threadListFilters.projectKey === null ? [] : [threadListFilters.projectKey],
+    };
+  }
+  if (parsed.projectFilterGroups !== undefined) {
+    preferences.projectFilterGroups = encodeProjectFilterGroups(
+      decodeProjectFilterGroups(parsed.projectFilterGroups),
+    );
   }
   if (isPullRequestListPreferences(parsed.pullRequestListFilters)) {
     preferences.pullRequestListFilters = parsed.pullRequestListFilters;

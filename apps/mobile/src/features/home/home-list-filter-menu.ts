@@ -26,19 +26,12 @@ export function homeListFilterEnvironments(environments: ReadonlyArray<Workspace
   );
 }
 
-export interface HomeListFilterMenuProject {
-  readonly key: string;
-  readonly label: string;
-}
-
 export function buildHomeListFilterMenuItems(
   props: {
     readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
-    readonly projects: ReadonlyArray<HomeListFilterMenuProject>;
+    readonly projectFilter?: { readonly label: string; readonly onOpen: () => void } | undefined;
     readonly selectedEnvironmentId: EnvironmentId | null;
-    readonly selectedProjectKey: string | null;
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
-    readonly onProjectChange: (projectKey: string | null) => void;
   },
   resolve: MessageResolver = m,
 ): AppBarMenuItem[] {
@@ -64,25 +57,12 @@ export function buildHomeListFilterMenuItems(
     },
   ];
 
-  if (props.projects.length > 0) {
+  if (props.projectFilter) {
     items.push({
       id: "project",
       title: resolve(msg({ context: "filter menu heading" })`Project`),
-      items: [
-        {
-          id: "project:all",
-          title: resolve(msg("All projects")),
-          subtitle: resolve(msg("Show threads from every project")),
-          selected: props.selectedProjectKey === null,
-          onPress: () => props.onProjectChange(null),
-        },
-        ...props.projects.map((project) => ({
-          id: `project:${project.key}`,
-          title: project.label,
-          selected: props.selectedProjectKey === project.key,
-          onPress: () => props.onProjectChange(project.key),
-        })),
-      ],
+      subtitle: props.projectFilter.label,
+      onPress: props.projectFilter.onOpen,
     });
   }
 

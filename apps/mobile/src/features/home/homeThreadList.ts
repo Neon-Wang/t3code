@@ -81,22 +81,25 @@ export function buildHomeProjectScopes(
   });
 }
 
-/** The scope the thread list's project filter shows; an archived or unknown key shows all projects. */
-export function resolveHomeProjectFilterScope(
+export function resolveHomeProjectFilterScopes(
   scopes: ReadonlyArray<HomeProjectScope>,
   projects: ReadonlyArray<EnvironmentProject>,
   options: {
-    readonly selectedProjectKey: string | null;
+    readonly selectedProjectKeys: readonly string[];
     readonly projectGroupingMode: SidebarProjectGroupingMode;
   },
-): HomeProjectScope | null {
-  // A legacy per-environment scratch key resolves here; the stored value is only
-  // rewritten when the user picks a filter.
-  const key = resolveScratchProjectScopeKey(options.selectedProjectKey, projects, {
-    sidebarProjectGroupingMode: options.projectGroupingMode,
-    sidebarProjectGroupingOverrides: {},
-  });
-  return pickableProjectGroups(scopes).find((scope) => scope.key === key) ?? null;
+): HomeProjectScope[] {
+  const pickableScopes = pickableProjectGroups(scopes);
+  const selected = new Map<string, HomeProjectScope>();
+  for (const key of options.selectedProjectKeys) {
+    const resolvedKey = resolveScratchProjectScopeKey(key, projects, {
+      sidebarProjectGroupingMode: options.projectGroupingMode,
+      sidebarProjectGroupingOverrides: {},
+    });
+    const scope = findHomeProjectScope(pickableScopes, resolvedKey);
+    if (scope) selected.set(scope.key, scope);
+  }
+  return [...selected.values()];
 }
 
 export function findHomeProjectScope(
