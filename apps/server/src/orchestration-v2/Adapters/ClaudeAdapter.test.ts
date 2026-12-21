@@ -6669,6 +6669,66 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("reports a repeated context reading once when the snapshot repeats the stream", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Continue.");
+      const zeroUsage = {
+        input_tokens: 0,
+        output_tokens: 0,
+        cache_creation_input_tokens: 0,
+        cache_read_input_tokens: 0,
+      };
+      const usage = {
+        input_tokens: 4,
+        cache_read_input_tokens: 1087272,
+        cache_creation_input_tokens: 1222,
+        output_tokens: 711,
+        iterations: [
+          {
+            type: "message",
+            input_tokens: 2,
+            cache_read_input_tokens: 543529,
+            cache_creation_input_tokens: 214,
+            output_tokens: 268,
+          },
+          { type: "advisor_message", input_tokens: 545497, output_tokens: 3144 },
+          {
+            type: "message",
+            input_tokens: 2,
+            cache_read_input_tokens: 543743,
+            cache_creation_input_tokens: 1008,
+            output_tokens: 443,
+          },
+        ],
+      };
+      yield* h.claude.emitAll([
+        F.streamDelta({ type: "message_start", message: { id: "msg_advisor", usage: zeroUsage } }),
+        F.streamDelta({
+          type: "message_delta",
+          delta: { stop_reason: "end_turn", stop_sequence: null },
+          usage,
+        }),
+        F.assistantText("Working.", {
+          messageId: "msg_snapshot_only",
+          usage: {
+            ...zeroUsage,
+            iterations: [
+              ...usage.iterations,
+              { type: "advisor_message", input_tokens: 547000, output_tokens: 25 },
+            ],
+          },
+        }),
+        F.result({ result: "Done." }),
+      ]);
+      yield* h.awaitTerminal(1);
+      const usedTokens = h.harness
+        .eventsOf("provider_turn.updated")
+        .flatMap((e) => (e.providerTurn.tokenUsage ? [e.providerTurn.tokenUsage.usedTokens] : []));
+      assert.deepEqual(usedTokens, [545196]);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   it.effect(
     "runs native compaction and keeps its context watermark separate from billed usage",
     () =>
