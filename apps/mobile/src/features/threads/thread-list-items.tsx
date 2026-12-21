@@ -176,6 +176,7 @@ import {
 } from "./threadList";
 import { QueuedMessageIcon } from "./queued-message-icon";
 import { shouldFadeThreadRow } from "./thread-row-emphasis";
+import { isDefaultThreadRowLayout } from "./thread-row-layout-default";
 import { ThreadSearchMatchExcerpt } from "./thread-search-match";
 import {
   ThreadHostPressureIcon,
@@ -187,8 +188,6 @@ import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 import {
   resolveSidebarRowLines,
-  isDefaultSidebarRowLayout,
-  MOBILE_DEFAULT_STORED_LAYOUT,
   type SidebarRowLayout,
   type SidebarRowToken,
 } from "@t3tools/client-runtime/thread-row-layout";
@@ -2512,10 +2511,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
 
   const { titleLineHeight, projectIconSize, machineIconSize } = metrics;
   const titleTextInset = props.project ? projectIconSize + 8 : 0;
-  const defaultCard = useMemo(
-    () => isDefaultSidebarRowLayout(rowLayout, MOBILE_DEFAULT_STORED_LAYOUT),
-    [rowLayout],
-  );
+  const defaultCard = useMemo(() => isDefaultThreadRowLayout(rowLayout), [rowLayout]);
   const defaultCardContent = defaultCard ? (
     <>
       <View className="flex-row items-start gap-2">
