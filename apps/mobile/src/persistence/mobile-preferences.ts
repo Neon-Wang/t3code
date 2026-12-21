@@ -40,6 +40,8 @@ import type { FollowUpBehavior } from "../lib/followUpBehavior";
 import type { ReviewDefaultSection } from "../features/review/reviewModel";
 import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriority";
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
+import { readThreadListFilters, type ThreadListFilters } from "./thread-list-filters";
+export type { ThreadListFilters };
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -68,16 +70,6 @@ export const IssueSavedView = Schema.Struct({
 export type IssueSavedView = typeof IssueSavedView.Type;
 const isIssueSavedView = Schema.is(IssueSavedView);
 const isHostPressureDismissal = Schema.is(HostPressureDismissal);
-
-const ThreadListFilters = Schema.Struct({
-  environmentId: Schema.NullOr(EnvironmentId),
-  projectKeys: Schema.Array(Schema.NonEmptyString),
-});
-const LegacyThreadListFilters = Schema.Struct({
-  environmentId: Schema.NullOr(EnvironmentId),
-  projectKey: Schema.NullOr(Schema.NonEmptyString),
-});
-export type ThreadListFilters = typeof ThreadListFilters.Type;
 
 const PullRequestListPreferences = Schema.Struct({
   environmentId: Schema.NullOr(Schema.String),
@@ -131,8 +123,6 @@ const PullRequestActivityVisibility = Schema.Struct({
 });
 export type PullRequestActivityVisibility = typeof PullRequestActivityVisibility.Type;
 
-const isThreadListFilters = Schema.is(ThreadListFilters);
-const isLegacyThreadListFilters = Schema.is(LegacyThreadListFilters);
 const isPullRequestActivityVisibility = Schema.is(PullRequestActivityVisibility);
 const isWorkspaceSelections = Schema.is(WorkspaceSelections);
 const isPullRequestListPreferences = Schema.is(PullRequestListPreferences);
@@ -583,15 +573,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.threadListToggledGroups)) {
     preferences.threadListToggledGroups = uniqueKeys(parsed.threadListToggledGroups);
   }
-  const threadListFilters: unknown = parsed.threadListFilters;
-  if (isThreadListFilters(threadListFilters)) {
-    preferences.threadListFilters = threadListFilters;
-  } else if (isLegacyThreadListFilters(threadListFilters)) {
-    preferences.threadListFilters = {
-      environmentId: threadListFilters.environmentId,
-      projectKeys: threadListFilters.projectKey === null ? [] : [threadListFilters.projectKey],
-    };
-  }
+  const threadListFilters = readThreadListFilters(parsed.threadListFilters);
+  if (threadListFilters !== undefined) preferences.threadListFilters = threadListFilters;
   if (parsed.projectFilterGroups !== undefined) {
     preferences.projectFilterGroups = encodeProjectFilterGroups(
       decodeProjectFilterGroups(parsed.projectFilterGroups),
