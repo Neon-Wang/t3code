@@ -1,5 +1,5 @@
 import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
 
 type ObservedTask = Pick<
@@ -8,7 +8,11 @@ type ObservedTask = Pick<
 >;
 
 /** The first snapshot establishes a baseline; reconnects must not replay old alerts. */
-export function changedTaskNotification(previous: ObservedTask | undefined, next: ObservedTask) {
+export function changedTaskNotification(
+  previous: ObservedTask | undefined,
+  next: ObservedTask,
+  m: MessageResolver,
+) {
   if (!previous) return null;
   if (
     next.pendingRuntimeRequest &&

@@ -3,6 +3,7 @@ import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections
 import * as Linking from "expo-linking";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
+import { useMessages } from "gt-react-native";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { environmentCatalog } from "../../connection/catalog";
 import { environmentShell } from "../../state/shell";
@@ -30,6 +31,7 @@ export function TailnetTaskNotifications() {
 }
 
 function TaskObserver() {
+  const m = useMessages();
   const tasks = useAtomValue(tasksAtom);
   const previous = useRef(new Map<string, (typeof tasks)[number]["thread"]>());
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sends task transitions to the native background notifier
@@ -37,7 +39,7 @@ function TaskObserver() {
     const next = new Map<string, (typeof tasks)[number]["thread"]>();
     for (const { environmentId, thread } of tasks) {
       const key = JSON.stringify([environmentId, thread.id]);
-      const notification = changedTaskNotification(previous.current.get(key), thread);
+      const notification = changedTaskNotification(previous.current.get(key), thread, m);
       next.set(key, thread);
       if (notification) {
         void tailnetNative
@@ -53,6 +55,6 @@ function TaskObserver() {
       }
     }
     previous.current = next;
-  }, [tasks]);
+  }, [m, tasks]);
   return null;
 }

@@ -2,11 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   AuthProvidersManageScope,
   AuthDiagnosticsReadScope,
-  USAGE_CONTRACT_VERSION,
   type EnvironmentId,
-  type UsageBucket,
-  type UsageAccessRequest,
-  type UsageSummary,
   type UsageProviderKind,
   type UsageSummaryInput,
 } from "@t3tools/contracts";
@@ -16,33 +12,18 @@ import {
   unansweredUsageAccessRequests,
 } from "@t3tools/client-runtime/state/usage-access";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import { msg, mSource, useLocale, useMessages } from "gt-react";
 import { useState } from "react";
 
+import type { MergedUsage, UsageInstanceFilter } from "@t3tools/shared/usageMerge";
 import {
-  mergeUsage,
-  type EnvironmentUsage,
-  type UsageInstanceFilter,
-  type MergedUsage,
-} from "@t3tools/shared/usageMerge";
+  selectEnvironmentUsage,
+  type EnvironmentUsageStatus,
+} from "@t3tools/client-runtime/state/usage-selection";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
 import { serverEnvironment } from "./server";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "./session";
-import { m } from "../i18n/messages";
-
-export interface EnvironmentUsageStatus {
-  readonly environmentId: EnvironmentId;
-  readonly label: string;
-  readonly isPending: boolean;
-  readonly canReadDiagnostics: boolean;
-  /** Agents still waiting for a usage access answer that this session may save. */
-  readonly accessRequests: readonly UsageAccessRequest[];
-  readonly isConnected: boolean;
-  readonly error: string | null;
-  readonly summary: UsageSummary | null;
-  readonly providerInstances?: EnvironmentUsage["providerInstances"];
-}
 
 const usageByWindowAtom = Atom.family((windowKey: string) =>
   Atom.make((get): readonly EnvironmentUsageStatus[] => {
@@ -59,12 +40,13 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
           session: AsyncResult.getOrElse(sessionResult, () => null),
           hasSessionError: sessionResult._tag === "Failure",
         },
-        m,
+        mSource,
       );
       if (!access.canReadDiagnostics) {
         statuses.push({
           environmentId,
           label: presentation.entry.target.label,
+          pinned: presentation.entry.pinned === true,
           isConnected,
           ...access,
           accessRequests: [],
@@ -85,16 +67,19 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
       statuses.push({
         environmentId,
         label: presentation.entry.target.label,
+        pinned: presentation.entry.pinned === true,
         isPending: result.waiting,
         canReadDiagnostics: true,
-        accessRequests: unansweredUsageAccessRequests({
-          canAnswer: sessionHasScope(sessionResult, AuthProvidersManageScope),
-          summary,
-          config: get(serverEnvironment.configValueAtom(environmentId)),
-        }),
+        accessRequests:
+          (summary?.accessRequests?.length ?? 0) === 0
+            ? []
+            : unansweredUsageAccessRequests({
+                canAnswer: sessionHasScope(sessionResult, AuthProvidersManageScope),
+                summary,
+                config: get(serverEnvironment.configValueAtom(environmentId)),
+              }),
         isConnected,
-        error:
-          result._tag === "Failure" ? m(msg("This environment could not report usage.")) : null,
+        error: result._tag === "Failure" ? msg("This environment could not report usage.") : null,
         providerInstances: presentation.serverConfig?.settings.providerInstances,
         summary,
       });
@@ -117,77 +102,15 @@ export interface UsageView {
   readonly refresh: (input?: UsageSummaryInput) => Promise<void>;
 }
 
-export function mergeAnsweredUsage(
-  environments: readonly EnvironmentUsageStatus[],
-  keepBucket?: (bucket: UsageBucket) => boolean,
-  filter?: UsageInstanceFilter,
-): MergedUsage {
-  const answered: EnvironmentUsage[] = environments.flatMap(
-    ({ environmentId, label, summary, providerInstances }) =>
-      summary === null
-        ? []
-        : [
-            {
-              environmentId,
-              label,
-              providerInstances,
-              summary:
-                keepBucket === undefined
-                  ? summary
-                  : { ...summary, buckets: summary.buckets.filter(keepBucket) },
-            },
-          ],
-  );
-  return mergeUsage(answered, USAGE_CONTRACT_VERSION, filter);
-}
-
 const NO_HIDDEN_PROVIDERS: ReadonlySet<UsageProviderKind> = new Set();
 
-function withoutProviders(
-  environments: readonly EnvironmentUsageStatus[],
-  hiddenProviders: ReadonlySet<UsageProviderKind>,
-): readonly EnvironmentUsageStatus[] {
-  if (hiddenProviders.size === 0) return environments;
-  return environments.map((environment) =>
-    environment.summary === null
-      ? environment
-      : {
-          ...environment,
-          summary: {
-            ...environment.summary,
-            buckets: environment.summary.buckets.filter(
-              (bucket) => !hiddenProviders.has(bucket.provider),
-            ),
-            sources: environment.summary.sources.filter(
-              (source) => !hiddenProviders.has(source.fingerprint.provider),
-            ),
-          },
-        },
-  );
-}
-
-function deriveSelection(
-  environments: readonly EnvironmentUsageStatus[],
-  selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null,
-  hiddenProviders: ReadonlySet<UsageProviderKind>,
-  filter?: UsageInstanceFilter,
-) {
-  const selectedEnvironments =
-    selectedEnvironmentIds === null
-      ? environments
-      : environments.filter((environment) => selectedEnvironmentIds.has(environment.environmentId));
-  return {
-    environments,
-    selectedEnvironmentIds,
-    hiddenProviders,
-    filter,
-    selectedEnvironments,
-    merged: mergeAnsweredUsage(
-      withoutProviders(selectedEnvironments, hiddenProviders),
-      undefined,
-      filter,
-    ),
-  };
+function sameSet<T>(a: ReadonlySet<T> | null, b: ReadonlySet<T> | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || a.size !== b.size) return false;
+  for (const value of a) {
+    if (!b.has(value)) return false;
+  }
+  return true;
 }
 
 export function useUsage(
@@ -206,22 +129,35 @@ export function useUsage(
     threadBreakdown: input.threadBreakdown,
   });
   const atom = usageByWindowAtom(windowKey);
-  const environments = useAtomValue(atom);
+  const marked = useAtomValue(atom);
+  const m = useMessages();
+  const locale = useLocale();
+  const derive = () => ({
+    marked,
+    locale,
+    ...selectEnvironmentUsage(
+      marked.map((environment) =>
+        environment.error === null ? environment : { ...environment, error: m(environment.error) },
+      ),
+      selectedEnvironmentIds,
+      hiddenProviders,
+      filter,
+    ),
+  });
   // Identity-based render sync needs a derivation retained by inputs across renders.
-  const [derived, setDerived] = useState(() =>
-    deriveSelection(environments, selectedEnvironmentIds, hiddenProviders, filter),
-  );
+  const [derived, setDerived] = useState(derive);
   let current = derived;
   if (
-    derived.environments !== environments ||
-    derived.selectedEnvironmentIds !== selectedEnvironmentIds ||
-    derived.hiddenProviders !== hiddenProviders ||
+    derived.marked !== marked ||
+    derived.locale !== locale ||
+    !sameSet(derived.selectedEnvironmentIds, selectedEnvironmentIds) ||
+    !sameSet(derived.hiddenProviders, hiddenProviders) ||
     derived.filter !== filter
   ) {
-    current = deriveSelection(environments, selectedEnvironmentIds, hiddenProviders, filter);
+    current = derive();
     setDerived(current);
   }
-  const { selectedEnvironments, merged } = current;
+  const { environments, selectedEnvironments, merged } = current;
 
   const refresh = (nextInput?: UsageSummaryInput) =>
     refreshUsage({
@@ -260,8 +196,8 @@ export function useUsage(
     answeredCount > 0 &&
     (lastAnswered?.merged !== merged ||
       lastAnswered.window !== input ||
-      lastAnswered.selection !== selectedEnvironmentIds ||
-      lastAnswered.hidden !== hiddenProviders ||
+      !sameSet(lastAnswered.selection, selectedEnvironmentIds) ||
+      !sameSet(lastAnswered.hidden, hiddenProviders) ||
       lastAnswered.filter !== filter)
   ) {
     setLastAnswered({
@@ -274,8 +210,9 @@ export function useUsage(
     });
   }
   const kept =
-    lastAnswered?.selection === selectedEnvironmentIds &&
-    lastAnswered.hidden === hiddenProviders &&
+    lastAnswered !== null &&
+    sameSet(lastAnswered.selection, selectedEnvironmentIds) &&
+    sameSet(lastAnswered.hidden, hiddenProviders) &&
     lastAnswered.filter === filter
       ? lastAnswered
       : null;

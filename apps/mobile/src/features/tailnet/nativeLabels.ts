@@ -1,9 +1,10 @@
-import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 import { tailnetNative } from "./native";
 
-export function syncNotificationLabels(locale: string) {
-  return tailnetNative?.setInterfaceLanguage(locale, {
+export async function syncNotificationLabels(locale: string) {
+  if (tailnetNative === null || tailnetNative === undefined) return;
+  const m = await getMessages();
+  return tailnetNative.setInterfaceLanguage(locale, {
     connectionChannel: m(msg("T3 background connection")),
     connectionDescription: m(
       msg("Keeps your selected remote connection active without alert sounds"),

@@ -1,8 +1,7 @@
-import { msg, T, useGT } from "gt-react";
+import { msg, mSource, T, useGT } from "gt-react";
 import { EllipsisIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
-import { m } from "../../i18n/messages";
 import { cn, randomUUID } from "../../lib/utils";
 import { readLocalApi } from "../../localApi";
 import type { ProjectFilterGroup } from "@t3tools/client-runtime/state/project-filter-groups";
@@ -82,10 +81,10 @@ export function ProjectFilterMenu(props: {
       .sidebarProjectFilters.findIndex((group) => group.id === filter.id);
     updateFilters((filters) => filters.filter((candidate) => candidate.id !== filter.id));
     const toastId = toastManager.add({
-      title: m(msg`Deleted project group ${{ name: filter.name }}`),
+      title: mSource(msg`Deleted project group ${{ name: filter.name }}`),
       timeout: 5000,
       actionProps: {
-        children: m(msg("Undo")),
+        children: mSource(msg("Undo")),
         onClick: () => {
           updateFilters((filters) => [...filters.slice(0, index), filter, ...filters.slice(index)]);
           toastManager.close(toastId);

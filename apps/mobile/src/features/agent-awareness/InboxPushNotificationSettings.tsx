@@ -16,6 +16,23 @@ const permissionAtom = makePermissionStatusAtom({
   read: async () => (await Notifications.getPermissionsAsync()).granted,
 });
 
+async function setInboxPushEnabled(enabled: boolean) {
+  try {
+    if (enabled) {
+      const permission = await runtime.runPromise(requestAgentNotificationPermission);
+      if (permission.type === "denied" && !permission.canAskAgain) {
+        await Linking.openSettings();
+      }
+      appAtomRegistry.set(permissionAtom, (await Notifications.getPermissionsAsync()).granted);
+      refreshInboxPushRegistration();
+    } else {
+      await Linking.openSettings();
+    }
+  } catch {
+    console.warn("Could not change inbox notification permissions.");
+  }
+}
+
 export function InboxPushNotificationSettings() {
   if (Platform.OS !== "android") return null;
   return <AndroidInboxPushSettings />;
@@ -31,25 +48,7 @@ function AndroidInboxPushSettings() {
         label={gt`Enable inbox push`}
         subtitle={gt`Receive pending questions on Android when the app is closed.`}
         value={granted}
-        onValueChange={async (enabled) => {
-          try {
-            if (enabled) {
-              const permission = await runtime.runPromise(requestAgentNotificationPermission);
-              if (permission.type === "denied" && !permission.canAskAgain) {
-                await Linking.openSettings();
-              }
-              appAtomRegistry.set(
-                permissionAtom,
-                (await Notifications.getPermissionsAsync()).granted,
-              );
-              refreshInboxPushRegistration();
-            } else {
-              await Linking.openSettings();
-            }
-          } catch {
-            console.warn("Could not change inbox notification permissions.");
-          }
-        }}
+        onValueChange={setInboxPushEnabled}
       />
     </SettingsSection>
   );

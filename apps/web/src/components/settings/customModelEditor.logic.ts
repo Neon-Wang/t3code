@@ -4,16 +4,15 @@ import {
   type ProviderOptionDescriptor,
 } from "@t3tools/contracts";
 import { type CustomModelDefinition, createModelCapabilities } from "@t3tools/shared/model";
-import { mFallback, msg, type M, type Msg } from "gt-react";
+import { mSource, msg, type M, type Msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 export interface EditorChoice {
   readonly key: string;
   readonly id: string;
   readonly label: string;
   readonly isDefault: boolean;
-  readonly promptInjectedValue?: string;
   readonly description?: string;
 }
 
@@ -138,7 +137,7 @@ function newEditorKey(): string {
 /** A preset with its labels in the UI language, which is what the editor copies into a model. */
 export function resolveDescriptorPreset(
   preset: DescriptorPreset<string | Msg>,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): DescriptorPreset {
   const { choices, ...rest } = preset;
   return {
@@ -176,11 +175,16 @@ export function emptyEditorChoice(): EditorChoice {
   return { key: newEditorKey(), id: "", label: "", isDefault: false };
 }
 
+/** Custom entries lack runtime profiles for prompt-injected choices, so do not store them as ordinary
+ * options. */
 function descriptorToEditor(descriptor: ProviderOptionDescriptor): EditorDescriptor {
   const promptInjected = new Set(
     descriptor.type === "select" ? (descriptor.promptInjectedValues ?? []) : [],
   );
-  const choices = descriptor.type === "select" ? descriptor.options : [];
+  const choices =
+    descriptor.type === "select"
+      ? descriptor.options.filter((option) => !promptInjected.has(option.id))
+      : [];
   const defaultChoice =
     choices.find((option) => option.id === descriptor.currentValue) ??
     choices.find((option) => option.isDefault);
@@ -199,7 +203,6 @@ function descriptorToEditor(descriptor: ProviderOptionDescriptor): EditorDescrip
       label: option.label,
       ...(option.description !== undefined ? { description: option.description } : {}),
       isDefault: option === defaultChoice,
-      ...(promptInjected.has(option.id) ? { promptInjectedValue: option.id } : {}),
     })),
   };
 }
@@ -224,7 +227,7 @@ export function descriptorsFromCapabilities(
 
 export function validateDraft(
   draft: CustomModelDraft,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   const seenIds = new Set<string>();
   for (const [index, descriptor] of draft.descriptors.entries()) {
@@ -271,9 +274,6 @@ export function definitionFromDraft(draft: CustomModelDraft): CustomModelDefinit
       ...(choice.description !== undefined ? { description: choice.description } : {}),
       ...(choice.isDefault ? { isDefault: true } : {}),
     }));
-    const promptInjectedValues = descriptor.choices
-      .filter((choice) => choice.promptInjectedValue === choice.id.trim())
-      .map((choice) => choice.id.trim());
     const currentValue = options.find((option) => option.isDefault)?.id;
     return {
       id,
@@ -281,7 +281,6 @@ export function definitionFromDraft(draft: CustomModelDraft): CustomModelDefinit
       type: "select",
       ...(descriptor.description !== undefined ? { description: descriptor.description } : {}),
       options,
-      ...(promptInjectedValues.length > 0 ? { promptInjectedValues } : {}),
       ...(currentValue ? { currentValue } : {}),
     };
   });

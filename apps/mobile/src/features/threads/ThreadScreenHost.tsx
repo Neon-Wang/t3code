@@ -121,7 +121,7 @@ function ThreadScreenOutlet() {
   return (
     <>
       {content.header}
-      {screenProps !== null && screenProps.selectedThreadDetailRef !== null ? (
+      {screenProps?.selectedThreadDetailRef ? (
         <ThreadTodoProgress
           key={`${screenProps.selectedThreadDetailRef.environmentId}:${screenProps.selectedThreadDetailRef.threadId}`}
           threadRef={screenProps.selectedThreadDetailRef}

@@ -25,14 +25,13 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import { useSyncExternalStore } from "react";
-import { getI18nSnapshot, subscribeI18n } from "../../i18n/runtime";
+import { useLocale } from "gt-react";
 
 import clerkZhCN from "./clerkZhCN.json";
 
 const defaultLocalization = {};
 
 export function useClerkLocalization() {
-  const { locale } = useSyncExternalStore(subscribeI18n, getI18nSnapshot);
+  const locale = useLocale();
   return locale === "zh" ? clerkZhCN : defaultLocalization;
 }

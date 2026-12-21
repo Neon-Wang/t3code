@@ -102,7 +102,7 @@ const WSL_DISTRO_FAMILIES = [
   ["docker-desktop", "docker-desktop"],
 ] as const;
 
-export const wslDistroFamily = (distroName: string): string | undefined => {
+const wslDistroFamily = (distroName: string): string | undefined => {
   const name = distroName.trim().toLowerCase();
   if (name === "") return undefined;
   return WSL_DISTRO_FAMILIES.find(([prefix]) => name.startsWith(prefix))?.[1] ?? "other";
@@ -165,18 +165,14 @@ export const make = Effect.gen(function* () {
         Effect.orElseSucceed(() => false),
       ),
   });
-  // A cached PATH does not establish consent from the current login shell.
+  // The desktop's startup preference can come from the previous login shell's cache.
   const telemetryEnabled = Effect.gen(function* () {
     if (!policyAllows || isDoNotTrackSet(hostEnvironment)) {
       return false;
     }
     const settingsEnabled = yield* readSettingsConsent;
-    const startupEnabled = Option.getOrElse(telemetryConfig.enabled, () => settingsEnabled);
-    if (!startupEnabled) {
-      return false;
-    }
     if (!awaitingShellConsent) {
-      return true;
+      return Option.getOrElse(telemetryConfig.enabled, () => settingsEnabled);
     }
     if (hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1") {
       return false;

@@ -5,6 +5,7 @@ import { tryOpenExternalUrl, tryOpenWebLink } from "./openExternalUrl";
 
 vi.mock("react-native", () => ({
   Linking: { openURL: vi.fn() },
+  Platform: { OS: "ios" },
 }));
 
 const openURL = vi.mocked(Linking.openURL);

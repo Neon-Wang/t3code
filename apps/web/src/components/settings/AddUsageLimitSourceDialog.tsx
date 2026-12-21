@@ -1,3 +1,4 @@
+import { parseUrl } from "@t3tools/shared/url";
 import { T, useGT, Var } from "gt-react";
 import type {
   EnvironmentId,
@@ -57,7 +58,7 @@ export function AddUsageLimitSourceDialog({
   const trimmedUrl = url.trim();
   const trimmedHubUrl = hubUrl.trim();
   const http = kind === "http";
-  const endpoint = URL.parse(trimmedUrl);
+  const endpoint = parseUrl(trimmedUrl);
   const canSave =
     keyValid &&
     (http
@@ -231,6 +232,7 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-label"
+                dir="auto"
                 placeholder={gt`Defaults to the hub's host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}

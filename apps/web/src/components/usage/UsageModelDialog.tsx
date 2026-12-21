@@ -6,7 +6,10 @@ import {
   type ModelTotals,
 } from "@t3tools/shared/usageMerge";
 
-import { mergeAnsweredUsage, type EnvironmentUsageStatus } from "../../state/usage";
+import {
+  mergeAnsweredUsage,
+  type EnvironmentUsageStatus,
+} from "@t3tools/client-runtime/state/usage-selection";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { Button } from "../ui/button";
 import {
@@ -69,9 +72,11 @@ export function UsageModelDialog({
   const perMillion = costPerMillionTokens(model);
   const stats = [
     { label: gt`Cost`, value: costUnknown ? gt`Unpriced` : formatUsd(model.costUsd, locale) },
-    { label: gt`Tokens`, value: formatTokens(model.totalTokens) },
+    { label: gt`Tokens`, value: formatTokens(model.totalTokens, locale) },
     perMillion === null ? null : { label: gt`Per 1M tokens`, value: formatUsd(perMillion, locale) },
-    hitRate === null ? null : { label: gt`Cache hit`, value: formatPercent(hitRate) },
+    hitRate === null
+      ? null
+      : { label: gt`Cache hit`, value: formatPercent(hitRate, undefined, locale) },
   ].filter((stat) => stat !== null);
 
   return (
@@ -93,7 +98,9 @@ export function UsageModelDialog({
           </div>
           <DialogDescription>
             {presentation.label}
-            {costUnknown ? "" : ` · ${gt`${{ share: formatPercent(model.costShare) }} of cost`}`}
+            {costUnknown
+              ? ""
+              : ` · ${gt`${{ share: formatPercent(model.costShare, undefined, locale) }} of cost`}`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -132,7 +139,7 @@ export function UsageModelDialog({
               <UsageShareBar
                 label={gt`Tokens by type`}
                 segments={tokenTypeSegments(model.tokens)}
-                format={formatTokens}
+                format={(value) => formatTokens(value, locale)}
               />
               {usage.speedCost.fast + usage.speedCost.ultrafast > 0 ? (
                 <UsageShareBar
@@ -151,8 +158,8 @@ export function UsageModelDialog({
               {gt`${plural(
                 { n: Math.round(model.unpricedTokens) },
                 {
-                  one: part`${{ tokens: formatTokens(model.unpricedTokens) }} token has no known price`,
-                  other: part`${{ tokens: formatTokens(model.unpricedTokens) }} tokens have no known price`,
+                  one: part`${{ tokens: formatTokens(model.unpricedTokens, locale) }} token has no known price`,
+                  other: part`${{ tokens: formatTokens(model.unpricedTokens, locale) }} tokens have no known price`,
                 },
               )}`}
             </span>

@@ -193,6 +193,15 @@ export function claudeReportedModels(
     ),
   );
   const known = new Set([...catalogIds, ...customIds]);
+  // A family row's target can also be listed on its own with a modelPicker label.
+  const labels = new Map<string, string>();
+  for (const info of reported) {
+    const value = info.value.trim();
+    const id = stripClaudeContextWindowSuffix(value).toLowerCase();
+    const label = info.displayName.trim();
+    if (CLAUDE_CODE_FAMILY_ALIASES.has(id) || !label || label === value || labels.has(id)) continue;
+    labels.set(id, label);
+  }
   let hasNonCatalogModels = false;
   const models: Array<ServerProviderModel> = [];
   for (const info of reported) {
@@ -213,12 +222,22 @@ export function claudeReportedModels(
     if (reportsGatewayModel && !CLAUDE_CODE_FAMILY_ALIASES.has(valueId)) {
       hasNonCatalogModels = true;
     }
-    if (ids.some((id) => known.has(id))) continue;
-    for (const id of ids) known.add(id);
+    // Claude Code lists a model that ANTHROPIC_DEFAULT_*_MODEL names only as the family rows.
+    const routedModel =
+      CLAUDE_CODE_FAMILY_ALIASES.has(valueId) &&
+      resolvedId !== "" &&
+      !catalogIds.has(resolvedId) &&
+      !catalogIds.has(stripClaudeBackendDecoration(resolvedId)) &&
+      !catalogIds.has(resolvedId.replace(/-\d{8}$/, ""))
+        ? stripClaudeContextWindowSuffix(info.resolvedModel ?? "")
+        : undefined;
+    const rowIds = routedModel ? [resolvedId] : ids;
+    if (rowIds.some((id) => known.has(id))) continue;
+    for (const id of rowIds) known.add(id);
     const efforts = info.supportsEffort ? (info.supportedEffortLevels ?? []) : [];
     models.push({
-      slug,
-      name: info.displayName.trim() || slug,
+      slug: routedModel ?? slug,
+      name: routedModel ? (labels.get(resolvedId) ?? routedModel) : info.displayName.trim() || slug,
       isCustom: false,
       capabilities: {
         optionDescriptors: efforts.length
@@ -636,7 +655,9 @@ export function resolveClaudeContextWindowTokens(
   let window = resolveClaudeCatalogContextWindowTokens(catalog, selection);
   if (window === undefined) {
     const apiModel = resolveClaudeCatalogApiModelId(catalog, selection);
-    window = claudeReportedContextWindow(reportedWindows, apiModel) ?? (/\[1m\]$/i.test(apiModel) ? 1_000_000 : undefined);
+    window =
+      claudeReportedContextWindow(reportedWindows, apiModel) ??
+      (/\[1m\]$/i.test(apiModel) ? 1_000_000 : undefined);
   }
   return limit === null ? (window ?? null) : Math.min(window ?? limit, limit);
 }
