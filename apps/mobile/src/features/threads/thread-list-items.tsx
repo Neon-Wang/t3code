@@ -2527,6 +2527,16 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
             />
           </View>
         ) : null}
+        {pinnedRow ? (
+          <View className="justify-center" style={{ height: titleLineHeight }}>
+            <SymbolView
+              name="pin"
+              size={11}
+              tintColorClassName={rowAppearance.mutedIconTintClassName}
+              type="monochrome"
+            />
+          </View>
+        ) : null}
         <Text
           className={cn(
             "flex-1 text-xs",
@@ -2540,14 +2550,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         </Text>
         <View className="flex-row items-center gap-1.5" style={{ minHeight: titleLineHeight }}>
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
-          {pinnedRow ? (
-            <SymbolView
-              name="pin"
-              size={11}
-              tintColorClassName={rowAppearance.mutedIconTintClassName}
-              type="monochrome"
-            />
-          ) : null}
           {hostPressure ? (
             <ThreadHostPressureIcon
               note={hostPressure}
@@ -3223,10 +3225,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         <View
           style={syncDimmed ? SYNC_DIMMED_STYLE : undefined}
           className={cn(
-            "flex-row items-center gap-2",
+            "flex-row items-center gap-x-2",
             inFolder
               ? cn(
-                  "min-h-[38px] py-1.5",
+                  "min-h-[38px] flex-wrap gap-y-0.5 py-1.5",
                   sidebarPane
                     ? THREAD_LIST_SIDEBAR_FOLDER_ROW_CONTENT_CLASS_NAME
                     : THREAD_LIST_FOLDER_ROW_CONTENT_CLASS_NAME,
@@ -3356,6 +3358,18 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
               {timeLabel}
             </Text>
           )}
+          {inFolder && rowItemContent.environmentLabel ? (
+            <View
+              className="w-full"
+              style={selectionMode ? { paddingLeft: checkboxSize + 8 } : undefined}
+            >
+              {threadRowItemNode(
+                { id: "environment", form: null, key: "environment" },
+                rowItemContent,
+                m,
+              )}
+            </View>
+          ) : null}
         </View>
       </RowPressable>
     );

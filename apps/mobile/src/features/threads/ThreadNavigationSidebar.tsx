@@ -637,6 +637,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             providerInstance={resolveProviderInstance(thread)}
             providers={providersByEnvironmentId.get(thread.environmentId)}
             environmentLabel={
+              item.item.variant === "folder" ||
+              (boringSidebarEnabled && item.item.pinned) ||
               environmentLabelsById.size > 1
                 ? (environmentLabelsById.get(thread.environmentId) ?? null)
                 : null
