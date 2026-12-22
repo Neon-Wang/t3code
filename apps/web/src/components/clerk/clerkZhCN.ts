@@ -25,13 +25,15 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import { useLocale } from "gt-react";
+import { getLocale, onLocaleChange } from "gt-react";
+import { useSyncExternalStore } from "react";
 
 import clerkZhCN from "./clerkZhCN.json";
 
 const defaultLocalization = {};
 
+// The Clerk shell wraps the app above GTProvider, so read GT's module-level locale instead of its context.
 export function useClerkLocalization() {
-  const locale = useLocale();
+  const locale = useSyncExternalStore(onLocaleChange, getLocale);
   return locale === "zh" ? clerkZhCN : defaultLocalization;
 }
