@@ -1953,6 +1953,7 @@ export const make = Effect.gen(function* () {
       input.sinceTime ?? null,
       input.untilTime ?? null,
       input.modelFilter ?? null,
+      input.threadBreakdown ?? null,
       settings,
       ratesVer,
       cacheVer,
