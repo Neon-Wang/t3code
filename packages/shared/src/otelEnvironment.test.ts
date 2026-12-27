@@ -12,6 +12,8 @@ const SPEC_OFF =
 const T3_OFF =
   "T3CODE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it";
 
+const MINIMAL = { configuredTier: "minimal" } as const;
+
 describe("OtelEnvironment", () => {
   it.effect.each([
     { name: "spec true", env: { OTEL_SDK_DISABLED: "true" }, disabled: true, warnings: [SPEC_OFF] },
@@ -237,22 +239,22 @@ describe("isRelayTracingEnabled", () => {
         T3CODE_TELEMETRY_ENABLED: "1",
       }),
     );
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }, true));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }, true));
+    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }, MINIMAL));
+    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }, MINIMAL));
   });
 
-  it("defaults off unless defaultEnabled or T3CODE_TELEMETRY_ENABLED turns it on, and respects the SDK kill switch", () => {
+  it("is off until opted in, and respects the T3CODE SDK override of the standard kill switch", () => {
+    // This fork's default telemetry tier is off.
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({}));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}, true));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ T3CODE_TELEMETRY_ENABLED: "true" }));
-    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }, true));
+    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}, MINIMAL));
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }, MINIMAL));
     assert.isTrue(
       OtelEnvironment.isRelayTracingEnabled(
         {
           OTEL_SDK_DISABLED: "true",
           T3CODE_OTEL_SDK_DISABLED: "false",
         },
-        true,
+        MINIMAL,
       ),
     );
     assert.isFalse(
@@ -261,7 +263,7 @@ describe("isRelayTracingEnabled", () => {
           OTEL_SDK_DISABLED: "false",
           T3CODE_OTEL_SDK_DISABLED: "true",
         },
-        true,
+        MINIMAL,
       ),
     );
   });
@@ -289,4 +291,57 @@ describe("isRelayTracingEnabled", () => {
       );
     }),
   );
+});
+
+describe("resolveTelemetryStatus", () => {
+  const tierOf = (
+    env: Record<string, string>,
+    configuredTier?: "off" | "minimal" | "full",
+    deniedByPolicy?: string,
+  ) => {
+    const status = OtelEnvironment.resolveTelemetryStatus({ env, configuredTier, deniedByPolicy });
+    return [status.effectiveTier, status.lockDetail ?? null] as const;
+  };
+
+  it("uses the saved choice, with Off as this fork's default", () => {
+    assert.deepStrictEqual(tierOf({}), ["off", null]);
+    assert.deepStrictEqual(tierOf({}, "full"), ["full", null]);
+    assert.deepStrictEqual(tierOf({}, "off"), ["off", null]);
+  });
+
+  it("lets an opt-out win over every opt-in", () => {
+    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_TIER: "full" }, "full", "Acme"), [
+      "off",
+      "Acme",
+    ]);
+    assert.deepStrictEqual(tierOf({ DO_NOT_TRACK: "1", T3CODE_TELEMETRY_TIER: "full" }), [
+      "off",
+      "DO_NOT_TRACK",
+    ]);
+    assert.deepStrictEqual(
+      tierOf({ T3CODE_TELEMETRY_ENABLED: "false", T3CODE_TELEMETRY_TIER: "full" }),
+      ["off", "T3CODE_TELEMETRY_ENABLED"],
+    );
+    assert.deepStrictEqual(tierOf({ CI: "true" }, "full"), ["off", "CI"]);
+  });
+
+  it("locks to the environment's tier, and reads an unknown tier as off", () => {
+    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_TIER: "Full" }, "off"), [
+      "full",
+      "T3CODE_TELEMETRY_TIER",
+    ]);
+    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_TIER: "everything" }, "full"), [
+      "off",
+      "T3CODE_TELEMETRY_TIER",
+    ]);
+    // `T3CODE_TELEMETRY_ENABLED=true` turns telemetry on at the saved tier, never above it.
+    assert.deepStrictEqual(tierOf({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }, "off"), [
+      "minimal",
+      "T3CODE_TELEMETRY_ENABLED",
+    ]);
+    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_ENABLED: "true" }, "full"), [
+      "full",
+      "T3CODE_TELEMETRY_ENABLED",
+    ]);
+  });
 });

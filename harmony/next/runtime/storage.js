@@ -1,4 +1,4 @@
-import { VcsListRefsResult } from "@t3tools/contracts";
+import { VcsListRefsResult } from "@t3tools/contracts/git";
 import { sha256 } from "./platform.js";
 import asset from "@ohos.security.asset";
 import preferences from "@ohos.data.preferences";

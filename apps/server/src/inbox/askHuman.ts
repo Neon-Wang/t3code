@@ -1,4 +1,4 @@
-import { AskHumanQuestionId, type InboxItem } from "@t3tools/contracts";
+import { AskHumanQuestionId, type InboxItem } from "@t3tools/contracts/inbox";
 import * as Schema from "effect/Schema";
 
 const AskHumanQuestion = Schema.Struct({

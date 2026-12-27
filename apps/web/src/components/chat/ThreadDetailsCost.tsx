@@ -1,4 +1,5 @@
-import { AuthDiagnosticsReadScope, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import { AuthDiagnosticsReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { formatTokens, formatUsd, makeWindow } from "@t3tools/shared/usageFormat";
 import { groupThreadCosts } from "@t3tools/shared/usageMerge";

@@ -1,10 +1,10 @@
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { AppState, Platform } from "react-native";
 import { loadOrCreateAgentAwarenessDeviceId } from "../../persistence/imperative";
 import { appAtomRegistry } from "../../state/atom-registry";

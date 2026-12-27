@@ -1,4 +1,5 @@
-import type { InboxItem, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { InboxItem } from "@t3tools/contracts/inbox";
 import { InboxIcon } from "lucide-react";
 import { Fragment, useEffect, type SyntheticEvent } from "react";
 

@@ -1,10 +1,6 @@
 import { scopeThreadRef, scopedThreadKey } from "../environment/index.ts";
-import {
-  ThreadId,
-  type EnvironmentId,
-  type InboxItem,
-  type InboxSnapshot,
-} from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { InboxItem, InboxSnapshot } from "@t3tools/contracts/inbox";
 
 export interface InboxRowsEnvironment {
   readonly environmentId: EnvironmentId;

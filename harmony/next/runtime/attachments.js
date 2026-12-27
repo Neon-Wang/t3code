@@ -10,7 +10,7 @@ import { imageMimeType } from "@t3tools/shared/image";
 import {
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
 
 export async function pickAttachment(context, photo) {
   const uris = photo

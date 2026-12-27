@@ -1,4 +1,4 @@
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import {
   claimUsageSource,

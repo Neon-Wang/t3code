@@ -1,11 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthSettingsWriteScope,
-  type EnvironmentId,
-  type InboxPushSettings as PushSettings,
-  type SecretReference,
-} from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { SecretReference } from "@t3tools/contracts/secretReference";
+import type { InboxPushSettings as PushSettings } from "@t3tools/contracts/settings";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useState } from "react";
 import { useGT } from "gt-react";
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";

@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, InboxItem } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { InboxItem } from "@t3tools/contracts/inbox";
 import { CircleAlertIcon, HandIcon, MessageCircleQuestionIcon } from "lucide-react";
 import { useState } from "react";
 

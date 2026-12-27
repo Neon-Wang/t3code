@@ -1,13 +1,13 @@
 import {
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
-  WS_METHODS,
-  WsRpcGroup,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
+import { WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
 import { makeWindow } from "@t3tools/shared/usageFormat";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { RpcClient, RpcSerialization } from "effect/rpc";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Socket from "effect/socket/Socket";
 import { expect, it } from "@effect/vitest";
 

@@ -2,14 +2,12 @@ import { inboxByThread } from "@t3tools/client-runtime/state/inbox-rows";
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationReadScope,
-  type EnvironmentId,
-  type InboxSnapshot,
-  type InboxItem,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { InboxSnapshot, InboxItem } from "@t3tools/contracts/inbox";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { environmentPresentations } from "./presentation";
 import { serverEnvironment } from "./server";
 import { environmentSession, sessionHasScope } from "./session";

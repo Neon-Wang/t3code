@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import * as Linking from "expo-linking";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useMessages } from "gt-react-native";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { environmentCatalog } from "../../connection/catalog";

@@ -1,4 +1,5 @@
-import type { EnvironmentId, InboxItem } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { InboxItem } from "@t3tools/contracts/inbox";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 

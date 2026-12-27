@@ -1,4 +1,4 @@
-import type { ThreadColor } from "@t3tools/contracts";
+import type { ThreadColor } from "@t3tools/contracts/threadColor";
 import type { CSSProperties } from "react";
 
 const threadColors = {

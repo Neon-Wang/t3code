@@ -10,11 +10,8 @@ import {
   createEnvironmentThreadDetailAtoms,
 } from "@t3tools/client-runtime/state/threads";
 import { createThreadVisitTracker } from "@t3tools/client-runtime/state/thread-visits";
-import {
-  AuthOrchestrationOperateScope,
-  sessionGrantsScope,
-  ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, sessionGrantsScope } from "@t3tools/contracts/auth";
+import { ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE } from "@t3tools/contracts/orchestrationV2";
 import { localeAtom, translate } from "./locale.js";
 import { highlightCode } from "./markdown.js";
 import {

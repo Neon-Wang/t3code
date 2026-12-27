@@ -1,4 +1,4 @@
-import type { ThreadColor } from "@t3tools/contracts";
+import type { ThreadColor } from "@t3tools/contracts/threadColor";
 
 export const threadColors = {
   red: { light: "#ef44441f", dark: "#f8717129", swatch: "#ef4444" },

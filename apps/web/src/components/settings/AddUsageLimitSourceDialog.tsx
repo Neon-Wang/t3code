@@ -1,14 +1,22 @@
-import { parseUrl } from "@t3tools/shared/url";
-import { T, useGT, Var } from "gt-react";
-import type {
-  EnvironmentId,
-  SecretReference,
-  UnifiedSettings,
-  UsageLimitSourceConfig,
-} from "@t3tools/contracts";
+import { secretForUrl } from "@t3tools/client-runtime/secret-request";
+import {
+  type UsageSourceKind,
+  usageSourceId,
+  usageSourceKeyNote,
+  usageSourceKeyProblem,
+  usageSourceName,
+  usageSourceUrlProblem,
+  usageSourceUrlTaken,
+  usageSourceWithUrl,
+} from "@t3tools/client-runtime/usage-sources";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { SecretReference } from "@t3tools/contracts/secretReference";
+import type { UnifiedSettings, UsageLimitSourceConfig } from "@t3tools/contracts/settings";
+import { isSecretReference } from "@t3tools/contracts/settingsSecretValue";
+import type { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+import { T, useGT, useMessages, Var } from "gt-react";
 import { useId, useState } from "react";
 
-import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -20,138 +28,172 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
-import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";
-import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
 import { Label } from "../ui/label";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import { Spinner } from "../ui/spinner";
+import { toastManager } from "../ui/toast";
+import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
+import { FieldProblem, useSaveEnvironmentSettings } from "./SettingsItemRow";
 
-/** Send credentials once to server secret storage; settings retain only a redaction marker. */
-export function AddUsageLimitSourceDialog({
-  open,
-  onOpenChange,
+/** What the dialog is open for: a new source of a kind, or a saved one. */
+export interface UsageSourceTarget {
+  readonly kind: UsageSourceKind;
+  readonly saved: {
+    readonly id: UsageLimitSourceId;
+    readonly source: UsageLimitSourceConfig;
+  } | null;
+}
+
+/**
+ * Adds or edits a usage source. The key goes once to the environment's secret storage; settings
+ * keep only a redaction marker.
+ */
+export function UsageLimitSourceDialog({
+  target: { kind, saved },
   environmentId,
   environmentLabel,
   sources,
-  kind: initialKind = "cliproxy",
+  onClose,
 }: {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+  readonly target: UsageSourceTarget;
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
-  readonly kind?: UsageLimitSourceConfig["kind"];
   readonly sources: UnifiedSettings["usageLimitSources"];
+  readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const formId = useId();
-  const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const [kind, setKind] = useState<UsageLimitSourceConfig["kind"]>(initialKind);
-  const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("");
-  const [hubUrl, setHubUrl] = useState("");
+  const saveSettings = useSaveEnvironmentSettings(environmentId);
   const secretSources = useSecretSources(environmentId);
-  const [keyDraft, setKeyDraft] = useState<string | SecretReference>("");
-  const [keyValid, setKeyValid] = useState(true);
-  const [tokenDraft, setTokenDraft] = useState<string | SecretReference>("");
-  const [tokenValid, setTokenValid] = useState(true);
-  const managementKey = typeof keyDraft === "string" ? keyDraft.trim() : keyDraft;
-  const readToken = typeof tokenDraft === "string" ? tokenDraft.trim() : keyDraft;
-  const trimmedUrl = url.trim();
-  const trimmedHubUrl = hubUrl.trim();
-  const http = kind === "http";
-  const endpoint = parseUrl(trimmedUrl);
-  const canSave =
-    keyValid &&
-    (http
-      ? endpoint !== null &&
-        /^https?:$/.test(endpoint.protocol) &&
-        !endpoint.username &&
-        !endpoint.password
-      : kind === "cliproxy"
-        ? trimmedUrl.length > 0 && managementKey !== ""
-        : trimmedUrl.length > 0 &&
-          tokenValid &&
-          readToken !== "" &&
-          trimmedHubUrl.length > 0 === (managementKey !== ""));
-
-  const reset = (nextKind: UsageLimitSourceConfig["kind"] = initialKind) => {
-    setKind(nextKind);
-    setLabel("");
-    setUrl("");
-    setHubUrl("");
-    setKeyDraft("");
-    setKeyValid(true);
-    setTokenDraft("");
-    setTokenValid(true);
-  };
-
-  const save = () => {
-    if (!canSave) return;
-    const id = sourceIdFromUrl(trimmedUrl, sources, kind);
-    updateSettings({
-      usageLimitSources: {
-        [id]: {
-          kind,
-          ...(label.trim() ? { label: label.trim() } : {}),
-          url: trimmedUrl,
-          ...(kind === "relay" ? { readToken } : {}),
-          ...(kind === "relay" && trimmedHubUrl ? { hubUrl: trimmedHubUrl } : {}),
-          managementKey,
-          enabled: true,
-        },
-      },
-    });
-    reset();
-    onOpenChange(false);
-  };
-
-  const managementKeyField = (
-    <div className="grid gap-1.5">
-      <Label htmlFor="usage-source-key">
-        {http ? <T>Bearer token (optional)</T> : <T>Management key</T>}
-      </Label>
-      <SecretSourceInput
-        id="usage-source-key"
-        aria-label={http ? gt`Bearer token (optional)` : gt`Management key`}
-        value={keyDraft}
-        environmentId={environmentId}
-        sources={secretSources}
-        onChange={(event) => setKeyDraft(event.target.value)}
-        onSecretChange={(secret) => setKeyDraft(secret ?? "")}
-        onValidityChange={setKeyValid}
-      />
-    </div>
+  const [label, setLabel] = useState(saved?.source.label ?? "");
+  const [urlDraft, setUrlDraft] = useState(saved?.source.url ?? "");
+  const [keyDraft, setKeyDraft] = useState<string | SecretReference>(
+    isSecretReference(saved?.source.managementKey) ? saved.source.managementKey : "",
   );
+  const [keyValid, setKeyValid] = useState(true);
+  const [tokenDraft, setTokenDraft] = useState<string | SecretReference>(
+    isSecretReference(saved?.source.readToken) ? saved.source.readToken : "",
+  );
+  const [tokenValid, setTokenValid] = useState(true);
+  const [hubDraft, setHubDraft] = useState(saved?.source.hubUrl ?? "");
+  const [attempted, setAttempted] = useState(false);
+  const [saving, setSaving] = useState(false);
 
+  const http = kind === "http";
+  const relay = kind === "relay";
+  const url = urlDraft.trim();
+  // The live entry: another client can change or remove it while this is open.
+  const current =
+    saved !== null && Object.hasOwn(sources, saved.id) ? sources[saved.id] : undefined;
+  const removed = saved !== null && !saving && current === undefined;
+  const key = secretForUrl(
+    current === undefined ? null : { url: current.url, secret: current.managementKey },
+    url,
+    typeof keyDraft === "string" ? keyDraft.trim() : keyDraft,
+  );
+  // A relay's read token is the credential for its URL; the management key only redeems resets
+  // through the optional hub, so the hub URL and the key come together or not at all.
+  const token = secretForUrl(
+    current === undefined ? null : { url: current.url, secret: current.readToken ?? "" },
+    url,
+    typeof tokenDraft === "string" ? tokenDraft.trim() : tokenDraft,
+  );
+  const hubUrl = hubDraft.trim();
+  const duplicate = usageSourceWithUrl(sources, { kind, url }, saved?.id);
+  const urlProblem =
+    usageSourceUrlProblem(url, m) ?? (duplicate ? usageSourceUrlTaken(duplicate, m) : null);
+  const hubProblem = relay && hubUrl !== "" ? usageSourceUrlProblem(hubUrl, m) : null;
+  const keyProblem = !keyValid
+    ? gt`Enter a valid secret reference.`
+    : relay
+      ? key.refused
+        ? usageSourceKeyProblem(kind, key, m)
+        : (hubUrl !== "") !== (key.value !== "")
+          ? gt`Enter both the hub URL and the management key, or neither.`
+          : null
+      : usageSourceKeyProblem(kind, key, m);
+  const tokenProblem = !relay
+    ? null
+    : !tokenValid
+      ? gt`Enter a valid secret reference.`
+      : token.refused
+        ? usageSourceKeyProblem(kind, token, m)
+        : token.value === ""
+          ? gt`Enter the read token.`
+          : null;
+
+  const save = async () => {
+    setAttempted(true);
+    if (
+      saving ||
+      removed ||
+      urlProblem !== null ||
+      keyProblem !== null ||
+      tokenProblem !== null ||
+      hubProblem !== null
+    )
+      return;
+    const source: UsageLimitSourceConfig = {
+      kind,
+      ...(label.trim() ? { label: label.trim() } : {}),
+      url,
+      managementKey: key.value,
+      ...(relay ? { readToken: token.value, ...(hubUrl === "" ? {} : { hubUrl }) } : {}),
+      enabled: current?.enabled ?? true,
+    };
+    setSaving(true);
+    const done = await saveSettings({
+      usageLimitSources: { [saved?.id ?? usageSourceId(url, sources, kind)]: source },
+    });
+    setSaving(false);
+    if (!done) return;
+    onClose();
+    const name = usageSourceName(source);
+    toastManager.add({
+      type: "success",
+      title: saved === null ? gt`Added ${{ name }}` : gt`Saved ${{ name }}`,
+      ...(saved === null ? { description: gt`Its limits show in Usage → Limits.` } : {}),
+    });
+  };
+
+  const keyLabel = http
+    ? gt`Bearer token (optional)`
+    : relay
+      ? gt`Hub management key`
+      : gt`Management key`;
   return (
     <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
       <DialogPopup className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {http ? (
-              <T>Add an HTTP quota source</T>
-            ) : kind === "relay" ? (
-              gt`Add usage source`
-            ) : (
-              <T>Add a CLIProxyAPI hub</T>
-            )}
+            {saved !== null
+              ? gt`Edit ${{ name: usageSourceName(saved.source) }}`
+              : http
+                ? gt`Add an HTTP quota source`
+                : relay
+                  ? gt`Add a usage relay`
+                  : gt`Add a CLIProxyAPI hub`}
           </DialogTitle>
           <DialogDescription>
             {http ? (
               <T>
-                Read quotas from an endpoint on <Var>{environmentLabel}</Var>.
+                Shows the limits an endpoint reports. <Var>{environmentLabel}</Var> reads it and
+                stores the token.
               </T>
-            ) : kind === "relay" ? (
-              gt`Show account limits from the relay on ${{ environment: environmentLabel }}.`
+            ) : relay ? (
+              <T>
+                Shows the limits and usage a usage relay reports. <Var>{environmentLabel}</Var>{" "}
+                reads it and stores the tokens.
+              </T>
             ) : (
               <T>
-                Show the quota of every Codex, Claude, and Grok account the hub pools, next to the
-                providers on <Var>{environmentLabel}</Var>. The key stays on that server.
+                Shows the limits of every Codex, Claude, and Grok account the hub pools.{" "}
+                <Var>{environmentLabel}</Var> reads it and stores the key.
               </T>
             )}
           </DialogDescription>
@@ -160,125 +202,130 @@ export function AddUsageLimitSourceDialog({
           <form
             id={formId}
             className="grid gap-4"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              save();
+              void save();
             }}
           >
-            <div className="grid gap-1.5">
-              <Label htmlFor="usage-source-kind">{gt`Source type`}</Label>
-              <Select
-                value={kind}
-                onValueChange={(value) => {
-                  if (value === "cliproxy" || value === "relay" || value === "http") {
-                    reset(value);
-                  }
-                }}
-              >
-                <SelectTrigger id="usage-source-kind">
-                  <SelectValue>
-                    {kind === "relay"
-                      ? gt`Usage relay`
-                      : kind === "http"
-                        ? gt`HTTP quota source`
-                        : gt`CLI Proxy`}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="cliproxy">{gt`CLI Proxy`}</SelectItem>
-                  <SelectItem value="relay">{gt`Usage relay`}</SelectItem>
-                  <SelectItem value="http">{gt`HTTP quota source`}</SelectItem>
-                </SelectPopup>
-              </Select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="usage-source-url">
-                {http ? <T>Endpoint URL</T> : kind === "relay" ? gt`Relay URL` : <T>Hub URL</T>}
-              </Label>
-              <Input
-                id="usage-source-url"
-                placeholder={
-                  kind === "relay"
-                    ? "https://relay.example.ts.net:8791"
-                    : http
-                      ? "https://quotas.example.ts.net/v1/quotas"
-                      : "https://hub.example.ts.net:8318"
-                }
-                value={url}
-                onChange={(event) => setUrl(event.target.value)}
-                autoFocus
-              />
-            </div>
-            {kind === "relay" ? (
+            <fieldset disabled={saving} className="contents">
               <div className="grid gap-1.5">
-                <Label htmlFor="usage-source-token">{gt`Read token`}</Label>
-                <SecretSourceInput
-                  id="usage-source-token"
-                  aria-label={gt`Read token`}
-                  value={tokenDraft}
-                  environmentId={environmentId}
-                  sources={secretSources}
-                  onChange={(event) => setTokenDraft(event.target.value)}
-                  onSecretChange={(secret) => setTokenDraft(secret ?? "")}
-                  onValidityChange={setTokenValid}
+                <Label htmlFor="usage-source-url">
+                  {http ? <T>Endpoint URL</T> : relay ? <T>Relay URL</T> : <T>Hub URL</T>}
+                </Label>
+                <Input
+                  id="usage-source-url"
+                  dir="ltr"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={
+                    http
+                      ? "https://example.com/quota.json"
+                      : relay
+                        ? "https://relay.example.ts.net:8791"
+                        : "https://hub.example.ts.net:8318"
+                  }
+                  value={urlDraft}
+                  aria-invalid={attempted && urlProblem !== null}
+                  onChange={(event) => setUrlDraft(event.target.value)}
+                  autoFocus
                 />
+                <FieldProblem>{attempted ? urlProblem : null}</FieldProblem>
               </div>
-            ) : (
-              managementKeyField
-            )}
-            <div className="grid gap-1.5">
-              <Label htmlFor="usage-source-label">
-                <T>Label (optional)</T>
-              </Label>
-              <Input
-                id="usage-source-label"
-                dir="auto"
-                placeholder={gt`Defaults to the hub's host name`}
-                value={label}
-                onChange={(event) => setLabel(event.target.value)}
-              />
-            </div>
-            {kind === "relay" ? (
-              // The relay is read-only, so redeeming a reset goes to the hub; both fields or neither.
-              <div
-                role="group"
-                aria-labelledby="usage-source-reset-heading"
-                className="grid gap-3 border-t pt-4"
-              >
-                <div className="grid gap-0.5">
-                  <p id="usage-source-reset-heading" className="text-sm font-medium">
-                    {gt`Reset credits hub (optional)`}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {gt`Enter both fields to redeem reset credits through the hub.`}
-                  </p>
-                </div>
+              {relay ? (
                 <div className="grid gap-1.5">
-                  <Label htmlFor="usage-source-hub-url">{gt`Hub URL`}</Label>
+                  <Label htmlFor="usage-source-token">
+                    <T>Read token</T>
+                  </Label>
+                  <SecretSourceInput
+                    id="usage-source-token"
+                    aria-label={gt`Read token`}
+                    aria-invalid={attempted && tokenProblem !== null}
+                    value={tokenDraft}
+                    configured={token.stored}
+                    sources={secretSources}
+                    environmentId={environmentId}
+                    onChange={(event) => setTokenDraft(event.target.value)}
+                    onSecretChange={(secret) => setTokenDraft(secret ?? "")}
+                    onValidityChange={setTokenValid}
+                  />
+                  <FieldProblem>{attempted ? tokenProblem : null}</FieldProblem>
+                </div>
+              ) : null}
+              {relay ? (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="usage-source-hub-url">
+                    <T>Reset credits hub URL (optional)</T>
+                  </Label>
                   <Input
                     id="usage-source-hub-url"
+                    dir="ltr"
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
                     placeholder="https://hub.example.ts.net:8318"
-                    value={hubUrl}
-                    onChange={(event) => setHubUrl(event.target.value)}
+                    value={hubDraft}
+                    aria-invalid={attempted && hubProblem !== null}
+                    onChange={(event) => setHubDraft(event.target.value)}
                   />
+                  <FieldProblem>{attempted ? hubProblem : null}</FieldProblem>
                 </div>
-                {managementKeyField}
+              ) : null}
+              <div className="grid gap-1.5">
+                <Label htmlFor="usage-source-key">{keyLabel}</Label>
+                <SecretSourceInput
+                  id="usage-source-key"
+                  aria-label={keyLabel}
+                  aria-invalid={attempted && keyProblem !== null}
+                  value={keyDraft}
+                  configured={key.stored}
+                  sources={secretSources}
+                  environmentId={environmentId}
+                  onChange={(event) => setKeyDraft(event.target.value)}
+                  onSecretChange={(secret) => setKeyDraft(secret ?? "")}
+                  onValidityChange={setKeyValid}
+                />
+                {attempted && keyProblem !== null ? (
+                  <FieldProblem>{keyProblem}</FieldProblem>
+                ) : key.leftBehind && keyDraft === "" ? (
+                  <p className="text-xs text-muted-foreground">{usageSourceKeyNote(kind, m)}</p>
+                ) : null}
               </div>
-            ) : null}
+              <div className="grid gap-1.5">
+                <Label htmlFor="usage-source-label">
+                  <T>Name (optional)</T>
+                </Label>
+                <Input
+                  id="usage-source-label"
+                  placeholder={
+                    usageSourceUrlProblem(url) === null
+                      ? usageSourceName({ url })
+                      : gt`If empty, uses the host name`
+                  }
+                  value={label}
+                  onChange={(event) => setLabel(event.target.value)}
+                />
+              </div>
+              <FieldProblem>
+                {removed ? gt`This usage source no longer exists.` : null}
+              </FieldProblem>
+            </fieldset>
           </form>
         </DialogPanel>
         <DialogFooter variant="bare">
-          <Button
-            variant="outline"
-            onClick={() => {
-              reset();
-              onOpenChange(false);
-            }}
-          >
-            {gt`Cancel`}
+          <Button variant="ghost" onClick={onClose}>
+            <T>Cancel</T>
           </Button>
-          <Button type="submit" form={formId} disabled={!canSave}>
-            {http ? <T>Add source</T> : kind === "relay" ? gt`Add usage source` : <T>Add hub</T>}
+          <Button type="submit" form={formId} aria-busy={saving} disabled={saving || removed}>
+            {saving ? <Spinner /> : null}
+            {saved === null
+              ? saving
+                ? gt`Adding`
+                : gt`Add source`
+              : saving
+                ? gt`Saving`
+                : gt`Save`}
           </Button>
         </DialogFooter>
       </DialogPopup>

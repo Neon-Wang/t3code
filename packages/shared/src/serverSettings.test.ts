@@ -1,18 +1,20 @@
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { SecretProviderId } from "@t3tools/contracts/secretReference";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   DEFAULT_SERVER_SETTINGS,
-  ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  SecretProviderId,
   SecretProviderKind,
   ServerSettings,
   ServerSettingsPatch,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import * as Duration from "effect/Duration";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
-import { resolveServerBackgroundActivitySettings } from "./backgroundActivitySettings.ts";
+import {
+  getBackgroundActivityPresetSettings,
+  resolveServerBackgroundActivitySettings,
+} from "./backgroundActivitySettings.ts";
 import { createModelSelection } from "./model.ts";
 import { resolveProjectScripts } from "./projectScripts.ts";
 import {
@@ -20,7 +22,6 @@ import {
   fallbackTextGenerationModelSelection,
   modelFavoriteChanges,
   modelPreferencesMigrationPatch,
-  parsePersistedServerObservabilitySettings,
   resolveModelFavoriteSlug,
   resolveModelPreferences,
   isModelSelectionProviderEnabled,
@@ -210,81 +211,6 @@ describe("serverSettings helpers", () => {
     ]);
     expect(resolveProjectScripts(reset, secondProject)).toEqual([secondAction]);
     expect(resolveProjectScripts(secondUpdate, firstProject)).toEqual([firstAction]);
-  });
-
-  it("preserves other projects' boolean overrides across separate updates and resets", () => {
-    const firstProjectId = ProjectId.make("first-project");
-    const secondProjectId = ProjectId.make("second-project");
-    const firstUpdate = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
-      defaultAutoPull: true,
-      projectAutoPullOverrides: { [firstProjectId]: false },
-      projectAgentBrowserAccessOverrides: { [firstProjectId]: false },
-    });
-    const secondUpdate = applyServerSettingsPatch(firstUpdate, {
-      projectAutoPullOverrides: { [secondProjectId]: false },
-      projectAgentBrowserAccessOverrides: { [secondProjectId]: false },
-    });
-    expect(secondUpdate.projectAutoPullOverrides).toEqual({
-      [firstProjectId]: false,
-      [secondProjectId]: false,
-    });
-    expect(secondUpdate.projectAgentBrowserAccessOverrides).toEqual({
-      [firstProjectId]: false,
-      [secondProjectId]: false,
-    });
-
-    const reset = applyServerSettingsPatch(secondUpdate, {
-      projectAutoPullOverrides: { [firstProjectId]: null },
-      projectAgentBrowserAccessOverrides: { [firstProjectId]: null },
-    });
-    expect(reset.projectAutoPullOverrides[firstProjectId]).toBeUndefined();
-    expect(reset.projectAgentBrowserAccessOverrides[firstProjectId]).toBeUndefined();
-    expect(reset.projectAutoPullOverrides[secondProjectId]).toBe(false);
-    expect(reset.projectAgentBrowserAccessOverrides[secondProjectId]).toBe(false);
-    expect(secondUpdate.projectAutoPullOverrides[firstProjectId]).toBe(false);
-    expect(secondUpdate.projectAgentBrowserAccessOverrides[firstProjectId]).toBe(false);
-  });
-
-  it("parses lenient persisted settings JSON and trims observability URLs", () => {
-    expect(
-      parsePersistedServerObservabilitySettings(
-        JSON.stringify({
-          observability: {
-            otlpTracesUrl: "  http://localhost:4318/v1/traces  ",
-            otlpMetricsUrl: "  http://localhost:4318/v1/metrics  ",
-            otlpLogsUrl: "  http://localhost:4318/v1/logs  ",
-          },
-        }),
-      ),
-    ).toEqual({
-      otlpTracesUrl: "http://localhost:4318/v1/traces",
-      otlpMetricsUrl: "http://localhost:4318/v1/metrics",
-      otlpLogsUrl: "http://localhost:4318/v1/logs",
-      telemetryEnabled: false,
-    });
-    // The desktop reads the telemetry opt-in before the server starts.
-    expect(
-      parsePersistedServerObservabilitySettings(JSON.stringify({ telemetryEnabled: true }))
-        .telemetryEnabled,
-    ).toBe(true);
-    // The server still loads a file holding the retired token streaming mode.
-    expect(
-      parsePersistedServerObservabilitySettings(
-        JSON.stringify({
-          responseStreamingMode: "token",
-          observability: { otlpTracesUrl: "http://localhost:4318/v1/traces" },
-        }),
-      ).otlpTracesUrl,
-    ).toBe("http://localhost:4318/v1/traces");
-  });
-
-  it("falls back cleanly when persisted settings are invalid", () => {
-    expect(parsePersistedServerObservabilitySettings("{")).toEqual({
-      otlpTracesUrl: undefined,
-      otlpMetricsUrl: undefined,
-      otlpLogsUrl: undefined,
-      telemetryEnabled: false,
-    });
   });
 
   it("still deep merges text generation selection when only options are provided", () => {
@@ -616,6 +542,23 @@ describe("serverSettings helpers", () => {
     expect(
       Duration.toMillis(resolveServerBackgroundActivitySettings(next).automaticGitFetchInterval),
     ).toBe(15_000);
+  });
+
+  it("keeps the chosen base profile when custom values match another preset", () => {
+    const { profile: _profile, ...performanceValues } =
+      getBackgroundActivityPresetSettings("performance");
+    const next = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      backgroundActivity: {
+        schemaVersion: 1,
+        profile: "custom",
+        baseProfile: "balanced",
+        overrides: performanceValues,
+      },
+    });
+
+    expect(next.backgroundActivity.profile).toBe("custom");
+    expect(next.backgroundActivity.baseProfile).toBe("balanced");
+    expect(next.backgroundActivityProfile).toBe("balanced");
   });
 
   it("preserves legacy background activity settings when applying an unrelated patch", () => {

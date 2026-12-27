@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { latestThreadTodo } from "@t3tools/client-runtime/state/thread-todo";
-import { summarizeTodoSteps, type ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { summarizeTodoSteps } from "@t3tools/contracts/orchestrationV2";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { AppText } from "../../components/ui/AppText";

@@ -1,4 +1,4 @@
-// @effect-diagnostics globalFetch:off globalDate:off - This standalone Worker uses the Workers request runtime; Effect supplies schemas only.
+// oxlint-disable effecttsgo/global-fetch, effecttsgo/global-date -- This standalone Worker uses the Workers request runtime; Effect supplies schemas only.
 import type { ExportedHandler } from "@cloudflare/workers-types";
 import * as Schema from "effect/Schema";
 

@@ -36,7 +36,7 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import * as Socket from "effect/socket/Socket";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { RelayMobileClientId } from "@t3tools/contracts/relay";
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import {
   Connection,
   ConnectionOnboarding,

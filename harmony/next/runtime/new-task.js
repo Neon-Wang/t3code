@@ -1,12 +1,10 @@
 import { translate } from "./locale.js";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { AuthOrchestrationOperateScope, sessionGrantsScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, sessionGrantsScope } from "@t3tools/contracts/auth";
 import { Atom, AsyncResult } from "effect/reactivity";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  DEFAULT_PROVIDER_INTERACTION_MODE,
-  T3_PROJECT_FILE_NAME,
-} from "@t3tools/contracts";
+import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPolicy";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { T3_PROJECT_FILE_NAME } from "@t3tools/contracts/t3ProjectFile";
 import {
   resolveProjectSettings,
   resolveNewThreadEnvMode,

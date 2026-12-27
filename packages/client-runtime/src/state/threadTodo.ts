@@ -2,7 +2,7 @@ import type {
   OrchestrationV2PlanArtifact,
   OrchestrationV2ThreadProjection,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { threadRuntimeIsActive, type EnvironmentThreadShell } from "./models.ts";
 
 type TodoList = Extract<OrchestrationV2PlanArtifact, { kind: "todo_list" }>;

@@ -1,8 +1,10 @@
 import { ClerkProvider } from "@clerk/react";
+import { clerkJSScriptUrl, clerkUIScriptUrl } from "@clerk/react/internal";
 import type { ReactNode } from "react";
 
 import { ManagedRelayAuthProvider } from "../../cloud/managedAuth";
 import { clerkAppearance } from "./clerkAppearance";
+import { preloadClerkScript } from "./preloadClerkScript";
 
 import { useClerkLocalization } from "./clerkZhCN";
 
@@ -15,6 +17,8 @@ export default function BrowserManagedAuthShell({
   readonly children: ReactNode;
 }) {
   const localization = useClerkLocalization();
+  preloadClerkScript(clerkJSScriptUrl({ publishableKey }));
+  preloadClerkScript(clerkUIScriptUrl({ publishableKey }));
   return (
     <ClerkProvider
       localization={localization}

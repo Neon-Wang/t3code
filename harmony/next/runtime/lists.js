@@ -6,7 +6,7 @@ import {
   AuthOrchestrationReadScope,
   AuthOrchestrationOperateScope,
   sessionGrantsScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   createEnvironmentThreadShellAtoms,

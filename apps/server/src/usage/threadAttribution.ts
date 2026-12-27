@@ -1,11 +1,10 @@
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   UsageReadError,
-  type ProjectId,
-  type ThreadId,
   type UsageDay,
   type UsageProjectDay,
   type UsageThreadCost,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import { totalTokens, type UsageRecord } from "@t3tools/provider-core/server/usage";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";

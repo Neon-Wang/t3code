@@ -1,5 +1,6 @@
 import { inboxRows } from "@t3tools/client-runtime/state/inbox-rows";
-import type { EnvironmentId, InboxItem } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { InboxItem } from "@t3tools/contracts/inbox";
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

@@ -1,6 +1,6 @@
 import { msg } from "gt-react-native";
 import type { MessageResolver } from "../../i18n/messages";
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 
 type ObservedTask = Pick<
   OrchestrationV2ThreadShell,

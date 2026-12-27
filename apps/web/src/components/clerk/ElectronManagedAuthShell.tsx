@@ -1,9 +1,11 @@
 import { passkeys } from "@clerk/electron/passkeys";
 import { ClerkProvider } from "@clerk/electron/react";
+import { clerkUIScriptUrl } from "@clerk/react/internal";
 import type { ReactNode } from "react";
 
 import { ManagedRelayAuthProvider } from "../../cloud/managedAuth";
 import { clerkAppearance } from "./clerkAppearance";
+import { preloadClerkScript } from "./preloadClerkScript";
 
 import { useClerkLocalization } from "./clerkZhCN";
 
@@ -17,6 +19,7 @@ export default function ElectronManagedAuthShell({
   readonly children: ReactNode;
 }) {
   const localization = useClerkLocalization();
+  preloadClerkScript(clerkUIScriptUrl({ publishableKey }));
   return (
     <ClerkProvider
       localization={localization}

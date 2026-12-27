@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { type EnvironmentId, type InboxItem } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { InboxItem } from "@t3tools/contracts/inbox";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";

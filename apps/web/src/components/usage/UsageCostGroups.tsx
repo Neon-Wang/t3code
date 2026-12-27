@@ -1,4 +1,4 @@
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import { formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { rankedCostGroups, type UsageCostGroup } from "@t3tools/shared/usageMerge";
 import { Link } from "@tanstack/react-router";

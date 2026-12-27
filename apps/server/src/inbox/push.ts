@@ -3,7 +3,7 @@ import {
   InboxRegisterPushDeviceInput,
   type InboxItem,
   type InboxPushDevice,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/inbox";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

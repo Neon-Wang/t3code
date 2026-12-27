@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import type { ManagedPolicyLimits } from "@t3tools/contracts";
+import type { ManagedPolicyLimits } from "@t3tools/contracts/managedPolicy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { ManagedPolicyFileError } from "@t3tools/shared/managedPolicyFile";
 import * as FileSystem from "effect/FileSystem";
@@ -268,6 +268,8 @@ describe("toLocalBackendPath", () => {
 });
 
 describe("installRelayTelemetryEnabled", () => {
+  // A fresh object each time: the helper merges the login shell into the env it is given.
+  const optIn = (): NodeJS.ProcessEnv => ({ T3CODE_TELEMETRY_TIER: "minimal" });
   // The renderer reads this over sync IPC, so the answer must not wait on the filesystem.
   const relayTelemetryEnabled = (
     env: NodeJS.ProcessEnv,
@@ -308,30 +310,27 @@ describe("installRelayTelemetryEnabled", () => {
       return { beforeDiscovery, afterDiscovery: ask() };
     }).pipe(Effect.scoped);
 
-  it.effect(
-    "reads the desktop host opt-out and default-off setting before returning the renderer policy",
-    () =>
-      Effect.gen(function* () {
-        assert.deepEqual(yield* relayTelemetryEnabled({ T3CODE_TELEMETRY_ENABLED: "false" }), {
-          beforeDiscovery: false,
-          afterDiscovery: false,
-        });
-        // Default off unless enabled in settings or login shell environment.
-        assert.deepEqual(yield* relayTelemetryEnabled({}), {
-          beforeDiscovery: false,
-          afterDiscovery: false,
-        });
-        assert.deepEqual(yield* relayTelemetryEnabled({ T3CODE_TELEMETRY_ENABLED: "true" }), {
-          beforeDiscovery: null,
-          afterDiscovery: true,
-        });
-        assert.deepEqual(
-          yield* relayTelemetryEnabled({ T3CODE_TELEMETRY_ENABLED: "true" }, undefined, {
-            T3CODE_TELEMETRY_ENABLED: "false",
-          }),
-          { beforeDiscovery: null, afterDiscovery: false },
-        );
-      }),
+  it.effect("reads the desktop host opt-out before returning the renderer policy", () =>
+    Effect.gen(function* () {
+      assert.deepEqual(yield* relayTelemetryEnabled({ T3CODE_TELEMETRY_ENABLED: "false" }), {
+        beforeDiscovery: false,
+        afterDiscovery: false,
+      });
+      // This fork defaults to Off, so an environment that does not opt in never traces.
+      assert.deepEqual(yield* relayTelemetryEnabled({}), {
+        beforeDiscovery: false,
+        afterDiscovery: false,
+      });
+      // Undecided until the login shell is read, so the renderer asks again instead of opting out.
+      assert.deepEqual(yield* relayTelemetryEnabled(optIn()), {
+        beforeDiscovery: null,
+        afterDiscovery: true,
+      });
+      assert.deepEqual(
+        yield* relayTelemetryEnabled(optIn(), undefined, { T3CODE_TELEMETRY_ENABLED: "false" }),
+        { beforeDiscovery: null, afterDiscovery: false },
+      );
+    }),
   );
 
   it.effect("turns relay tracing off when the managed policy turns telemetry off", () =>
@@ -344,18 +343,11 @@ describe("installRelayTelemetryEnabled", () => {
       const after = function* (...args: Parameters<typeof relayTelemetryEnabled>) {
         return (yield* relayTelemetryEnabled(...args)).afterDiscovery;
       };
-      assert.isFalse(
-        yield* after({ T3CODE_TELEMETRY_ENABLED: "true" }, policy({ telemetry: false })),
-      );
-      assert.isTrue(
-        yield* after({ T3CODE_TELEMETRY_ENABLED: "true" }, policy({ webhookTasks: false })),
-      );
+      assert.isFalse(yield* after(optIn(), policy({ telemetry: false })));
+      assert.isTrue(yield* after(optIn(), policy({ webhookTasks: false })));
       // A policy that cannot be read fails closed.
       assert.isFalse(
-        yield* after(
-          { T3CODE_TELEMETRY_ENABLED: "true" },
-          new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" }),
-        ),
+        yield* after(optIn(), new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" })),
       );
     }),
   );

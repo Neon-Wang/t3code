@@ -1,4 +1,5 @@
-import { EnvironmentId, KeybindingShortcut } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 import * as Schema from "effect/Schema";
 
 import {
